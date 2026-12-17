@@ -9,12 +9,28 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 718991943211416990, guid: 2a1ce05613b5b754f96b052278d42040, type: 3}
+      propertyPath: m_Size.x
+      value: 1.3302326
+      objectReference: {fileID: 0}
+    - target: {fileID: 718991943211416990, guid: 2a1ce05613b5b754f96b052278d42040, type: 3}
+      propertyPath: m_Size.y
+      value: 3.029392
+      objectReference: {fileID: 0}
+    - target: {fileID: 718991943211416990, guid: 2a1ce05613b5b754f96b052278d42040, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 230925858, guid: 1608dbfe4d421b348ba6b2a668bd50f5, type: 3}
+      objectReference: {fileID: 850816723, guid: 1608dbfe4d421b348ba6b2a668bd50f5, type: 3}
+    - target: {fileID: 718991943211416990, guid: 2a1ce05613b5b754f96b052278d42040, type: 3}
+      propertyPath: m_WasSpriteAssigned
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2276149686978261059, guid: 2a1ce05613b5b754f96b052278d42040, type: 3}
       propertyPath: _animations._serializedList.Array.data[1].Value.frameRate
-      value: 8
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 2276149686978261059, guid: 2a1ce05613b5b754f96b052278d42040, type: 3}
+      propertyPath: _animations._serializedList.Array.data[1].Value.frameCount
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 5613693586704230231, guid: 2a1ce05613b5b754f96b052278d42040, type: 3}
       propertyPath: _activeAbility

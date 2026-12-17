@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 15
+  spritePixelsToUnits: 215
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -93,19 +93,6 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WindowsStoreApps
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
@@ -113,10 +100,10 @@ TextureImporter:
       name: idle_dir_S_0
       rect:
         serializedVersion: 2
-        x: 18
-        y: 18
-        width: 28
-        height: 26
+        x: 195
+        y: 0
+        width: 303
+        height: 650
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -125,8 +112,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d6629cd18fba4c84e8d3250e43a976f2
-      internalID: -581680861
+      spriteID: cefbadfbae504574fb8e8b27f6409179
+      internalID: 1322609858
       vertices: []
       indices: 
       edges: []
@@ -135,10 +122,10 @@ TextureImporter:
       name: idle_dir_S_1
       rect:
         serializedVersion: 2
-        x: 82
-        y: 18
-        width: 28
-        height: 28
+        x: 891
+        y: 0
+        width: 303
+        height: 650
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -147,8 +134,52 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 8c3d42bbdbfcd9746953e2ae284ed326
-      internalID: -123260455
+      spriteID: 44447b0e92826ba47ab2995451c717c1
+      internalID: 649784083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: idle_dir_S_2
+      rect:
+        serializedVersion: 2
+        x: 1559
+        y: 0
+        width: 303
+        height: 650
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a71f4cd30e306214dbe3e7309a346118
+      internalID: 853582850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: idle_dir_S_3
+      rect:
+        serializedVersion: 2
+        x: 2251
+        y: 0
+        width: 303
+        height: 650
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1a60fedc71df1944397f53021138643c
+      internalID: 26443516
       vertices: []
       indices: 
       edges: []
@@ -157,7 +188,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: d59d810e5a5c65a408cafbdeb1fb7774
+    spriteID: 1e86ad86dd18f2b459a1f7ff57042161
     internalID: 0
     vertices: []
     indices: 
@@ -169,8 +200,10 @@ TextureImporter:
       - key: SpriteEditor.SliceSettings
         value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.0},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":7,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      idle_dir_S_0: -581680861
-      idle_dir_S_1: -123260455
+      idle_dir_S_0: 1322609858
+      idle_dir_S_1: 649784083
+      idle_dir_S_2: 853582850
+      idle_dir_S_3: 26443516
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

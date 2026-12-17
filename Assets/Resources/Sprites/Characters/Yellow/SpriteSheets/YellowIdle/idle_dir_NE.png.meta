@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 15
+  spritePixelsToUnits: 215
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -93,19 +93,6 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WindowsStoreApps
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
@@ -113,10 +100,10 @@ TextureImporter:
       name: idle_dir_NE_0
       rect:
         serializedVersion: 2
-        x: 20
-        y: 18
-        width: 24
-        height: 26
+        x: 203
+        y: 5
+        width: 259
+        height: 663
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -125,8 +112,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 59e42a5e633031d448976fd142a8dfb9
-      internalID: -146718633
+      spriteID: 8394b6c25468ece4d989ef8899f053cd
+      internalID: 845814285
       vertices: []
       indices: 
       edges: []
@@ -135,10 +122,10 @@ TextureImporter:
       name: idle_dir_NE_1
       rect:
         serializedVersion: 2
-        x: 84
-        y: 18
-        width: 24
-        height: 28
+        x: 887
+        y: 5
+        width: 259
+        height: 651
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -147,8 +134,52 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: b8e84c21eab50a34597c101529e4e0f5
-      internalID: 283325898
+      spriteID: 9b40eb236afc5e04db1b7ce54d6e1871
+      internalID: 1655426630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: idle_dir_NE_2
+      rect:
+        serializedVersion: 2
+        x: 1571
+        y: 5
+        width: 259
+        height: 651
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3823f062ef6de7a4294d4186e4fe7a83
+      internalID: -48495131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: idle_dir_NE_3
+      rect:
+        serializedVersion: 2
+        x: 2255
+        y: 5
+        width: 259
+        height: 651
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0875883036d2504bbc8a93c7ef05e2f
+      internalID: -180579524
       vertices: []
       indices: 
       edges: []
@@ -157,7 +188,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: b6dc196a99bb9214ba6d87a64d5dda75
+    spriteID: 0a3224156361b2d41bda4cc78796d650
     internalID: 0
     vertices: []
     indices: 
@@ -169,8 +200,10 @@ TextureImporter:
       - key: SpriteEditor.SliceSettings
         value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.0},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":7,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      idle_dir_NE_0: -146718633
-      idle_dir_NE_1: 283325898
+      idle_dir_NE_0: 845814285
+      idle_dir_NE_1: 1655426630
+      idle_dir_NE_2: -48495131
+      idle_dir_NE_3: -180579524
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

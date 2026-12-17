@@ -4700,10 +4700,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: PF_Character (prototype)
       objectReference: {fileID: 0}
-    - target: {fileID: 8973375932132218810, guid: ac8c55e926e28e74fba37a313d3742dc, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

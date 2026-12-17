@@ -222,6 +222,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   _gridStateData: {fileID: 11400000, guid: 479519bed777d7e43a7d7779d0d92d2d, type: 2}
+  _footprint:
+    _source: 0
   _selectionContext: {fileID: 11400000, guid: ee6922577520803478805042c29aac31, type: 2}
   _elementClickedChannel: {fileID: 11400000, guid: adcaff47cd319eb41a9408be863c9814, type: 2}
   _proximityChannel: {fileID: 11400000, guid: 76fe551874b2f6c4fbe1e5ec52c77090, type: 2}
@@ -243,6 +245,7 @@ MonoBehaviour:
   _equipmentType: 0
   _statsConfig: {fileID: 11400000, guid: 7bfd761a7be3ac743ba90352b1f76536, type: 2}
   _toAwakePoints: 4
+  _shipTurnRoster: {fileID: 0}
   _onCommandExecuted:
     m_PersistentCalls:
       m_Calls:
@@ -469,6 +472,10 @@ PrefabInstance:
     - target: {fileID: 8771778548542023774, guid: ab1f657dc5ec88249a7f7efbb020e1ae, type: 3}
       propertyPath: m_Name
       value: PF_CannonMesh
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771778548542023774, guid: ab1f657dc5ec88249a7f7efbb020e1ae, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

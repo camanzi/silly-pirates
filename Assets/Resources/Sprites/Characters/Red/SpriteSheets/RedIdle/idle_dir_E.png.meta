@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 8
+  spritePixelsToUnits: 215
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -100,10 +100,10 @@ TextureImporter:
       name: idle_dir_E_0
       rect:
         serializedVersion: 2
-        x: 10
-        y: 8
-        width: 12
-        height: 16
+        x: 195
+        y: 0
+        width: 286
+        height: 648
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -112,8 +112,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: ff6c3f90a0f4102458ae5ff840b2392c
-      internalID: 2023924644
+      spriteID: d788a481fb9965e419a17478c3515c2f
+      internalID: 1456748815
       vertices: []
       indices: 
       edges: []
@@ -122,10 +122,10 @@ TextureImporter:
       name: idle_dir_E_1
       rect:
         serializedVersion: 2
-        x: 42
-        y: 8
-        width: 12
-        height: 17
+        x: 891
+        y: 0
+        width: 297
+        height: 648
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -134,8 +134,52 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 07406712cefb4884cb4063cecb81251d
-      internalID: -1979568020
+      spriteID: 995487b6cb7c46644b4f1e77f55d068a
+      internalID: -222743934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: idle_dir_E_2
+      rect:
+        serializedVersion: 2
+        x: 1575
+        y: 0
+        width: 297
+        height: 648
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2e102c228ef088345b141baeb555c28f
+      internalID: -1574047352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: idle_dir_E_3
+      rect:
+        serializedVersion: 2
+        x: 2239
+        y: 0
+        width: 297
+        height: 648
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb22a6e20fc5765449cb250c26cf665e
+      internalID: 747716361
       vertices: []
       indices: 
       edges: []
@@ -144,7 +188,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 8b5a0bb29a731a64c8b395b493d76423
+    spriteID: 677cfb0fc1897ab438158c15b6542891
     internalID: 0
     vertices: []
     indices: 
@@ -153,13 +197,13 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries:
-      - key: SpriteEditor.SliceOnImport
-        value: True
       - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":true,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.0},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":7,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.0},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":7,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      idle_dir_E_0: 2023924644
-      idle_dir_E_1: -1979568020
+      idle_dir_E_0: 1456748815
+      idle_dir_E_1: -222743934
+      idle_dir_E_2: -1574047352
+      idle_dir_E_3: 747716361
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

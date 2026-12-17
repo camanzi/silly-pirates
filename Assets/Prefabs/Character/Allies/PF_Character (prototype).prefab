@@ -72,6 +72,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: PF_Character (prototype)
       objectReference: {fileID: 0}
+    - target: {fileID: 4094058086563390557, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4197157872790995930, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: _displayName
       value: Naked Guy
@@ -114,7 +118,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4960090281698417887, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: _animations._serializedList.Array.data[0].Value.frameCount
-      value: 2
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 4960090281698417887, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: _animations._serializedList.Array.data[1].Value.frameCount
@@ -122,16 +126,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5960824841770569986, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: m_Size.x
-      value: 1.6
+      value: 2.84
       objectReference: {fileID: 0}
     - target: {fileID: 5960824841770569986, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: m_Size.y
-      value: 1.8666667
+      value: 6.3
       objectReference: {fileID: 0}
     - target: {fileID: 5960824841770569986, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -707700821, guid: e9ad9d04c6369f64694aabacaf7cb7da, type: 3}
+      objectReference: {fileID: 1509253090, guid: e9ad9d04c6369f64694aabacaf7cb7da, type: 3}
     - target: {fileID: 5960824841770569986, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: m_WasSpriteAssigned
       value: 1

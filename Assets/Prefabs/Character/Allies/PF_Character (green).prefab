@@ -114,7 +114,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4960090281698417887, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: _animations._serializedList.Array.data[0].Value.frameRate
-      value: 5
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 4960090281698417887, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: _animations._serializedList.Array.data[1].Value.animation
@@ -126,7 +126,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4960090281698417887, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: _animations._serializedList.Array.data[0].Value.frameCount
-      value: 2
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 4960090281698417887, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: _animations._serializedList.Array.data[1].Value.frameCount
@@ -134,16 +134,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5960824841770569986, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: m_Size.x
-      value: 1.8666667
+      value: 1.75
       objectReference: {fileID: 0}
     - target: {fileID: 5960824841770569986, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: m_Size.y
-      value: 1.7333333
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 5960824841770569986, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 1808009984, guid: 2e27bd24ae4cbfa4889c1a5ce6653d62, type: 3}
+      objectReference: {fileID: 614055955, guid: 2e27bd24ae4cbfa4889c1a5ce6653d62, type: 3}
     - target: {fileID: 5960824841770569986, guid: f49af1ef1e32c704ea4908e6a5c237a5, type: 3}
       propertyPath: m_WasSpriteAssigned
       value: 1
