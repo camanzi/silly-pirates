@@ -7,7 +7,7 @@ public class RestoringAuraAbility : AbilityBase, IDefensiveAbility
 {
     [Header("Restoring Aura Configs")]
     [SerializeField] private int _range = 10;
-    [SerializeField] private int _cooldown = 3;
+    // No cooldown here: it belongs to the equipment's level (IEquipmentStats.CooldownTurns).
     [Tooltip("Percentage of the target's max HP restored by the revive")]
     [SerializeField] [Range(0f, 100f)] private float _reviveHpPercentage = 50f;
 
@@ -68,7 +68,7 @@ public class RestoringAuraAbility : AbilityBase, IDefensiveAbility
 
         if (targetingData.Value.selectedTarget is not GridCharacter target) return null;
 
-        return new RestoringAuraCommand(caster, target, _reviveHpPercentage / 100f, _cooldown);
+        return new RestoringAuraCommand(caster, target, _reviveHpPercentage / 100f);
     }
 
     private bool HasDeadAllyAt(Vector3Int cell)

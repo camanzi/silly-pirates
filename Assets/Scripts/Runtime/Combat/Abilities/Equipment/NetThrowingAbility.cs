@@ -11,7 +11,7 @@ public class NetThrowingAbility : AbilityBase, IMultiTargetAbility, IOffensiveAb
     [Header("Net Throwing configs")]
     [SerializeField] private int _maxTargets = 1;
     [SerializeField] private GameObject _projectilePrefab;
-    [SerializeField] private int _cooldown = 2;
+    // No cooldown here: it belongs to the equipment's level (IEquipmentStats.CooldownTurns).
     [SerializeField] private SlowPassiveSO _slowPassiveSO;
 
     [Tooltip("Smoke puff emitted from the cannon muzzle on the frame of the shot.")]
@@ -35,7 +35,7 @@ public class NetThrowingAbility : AbilityBase, IMultiTargetAbility, IOffensiveAb
 
     private NetThrowCommand BuildCommand(IInteractableElement caster, List<ITargettable> targets)
     {
-        return new NetThrowCommand(caster, targets, _projectilePrefab, _cooldown, _slowPassiveSO, trajectoryConfigData, _muzzleVfx, _vfxChannel);
+        return new NetThrowCommand(caster, targets, _projectilePrefab, _slowPassiveSO, trajectoryConfigData, _muzzleVfx, _vfxChannel);
     }
 
     public override AbilityPreviewData GetPreviewData(IInteractableElement caster, TargetingData targetingData, ref object cache)

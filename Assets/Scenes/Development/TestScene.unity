@@ -2252,10 +2252,6 @@ PrefabInstance:
       value: 4.96
       objectReference: {fileID: 0}
     - target: {fileID: 8481436803175657097, guid: c754ea2c20159ac4f9603c45f0a39a3f, type: 3}
-      propertyPath: _toAwakePoints
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8481436803175657097, guid: c754ea2c20159ac4f9603c45f0a39a3f, type: 3}
       propertyPath: _footprint._direction
       value: 4
       objectReference: {fileID: 0}

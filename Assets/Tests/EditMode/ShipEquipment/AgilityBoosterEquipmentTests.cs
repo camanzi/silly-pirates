@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -8,70 +7,74 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
 {
     /// <summary>
     /// The agility booster and its wiring into the ShipTurnRosterSO (ShipEquipment's OnActiveChanged hook).
-    /// Spec: bonuses come from AgilityBoosterStatsSO (0 without stats); reaching the awakening threshold puts it
-    /// in the roster; OnShipTurnEnded on an awake booster spends every point and starts the stats' cooldown (1
-    /// without stats), which takes it out of the roster; undoing the awakening takes it out too.
+    /// Spec: bonuses come from the AgilityBoosterStatsSO of its EquipmentDefinitionSO level (0 without stats or
+    /// without a definition); reaching the awakening threshold puts it in the roster; OnShipTurnEnded on an awake
+    /// booster spends every point and starts the cooldown of its level, at least 1 (1 without a definition, whose
+    /// cooldown is 0), which takes it out of the roster; undoing the awakening takes it out too.
     ///
-    /// Rig: the real component with its real EquipmentStateMachine on an inactive GameObject; Awake / OnEnable /
-    /// Start run by reflection in Unity's order. GridElement.OnEnable looks for a floor that does not exist in
-    /// EditMode and logs an error on that intended path, so every OnEnable expects it.
+    /// Rig: ShipEquipmentRig (the real component with its real EquipmentStateMachine, lifecycle by reflection).
+    /// Every booster has a Utility definition with ToAwakePoints, except the tests of the missing definition.
     /// </summary>
     public class AgilityBoosterEquipmentTests : ScriptableObjectFixture
     {
         private const int ToAwakePoints = 3;
-        private static readonly Regex NoFloorError = new Regex("no floor found");
 
         private ShipTurnRosterSO _roster;
 
         [SetUp]
         public void SetUp() => _roster = NewSO<ShipTurnRosterSO>();
 
-        private AgilityBoosterStatsSO NewStats(int flat, float percentage, int cooldownTurns)
+        private AgilityBoosterStatsSO NewStats(int flat, float percentage)
         {
             AgilityBoosterStatsSO stats = NewSO<AgilityBoosterStatsSO>();
             SerializedObject so = new SerializedObject(stats);
             so.FindProperty("_flatAgilityBonus").intValue = flat;
             so.FindProperty("_percentageAgilityBonus").floatValue = percentage;
-            so.FindProperty("_cooldownTurns").intValue = cooldownTurns;
             so.ApplyModifiedPropertiesWithoutUndo();
             return stats;
         }
 
-        /// <summary>Configures the booster and runs the lifecycle: Awake (both), OnEnable, Start (state machine).</summary>
-        private AgilityBoosterEquipment NewBooster(AgilityBoosterStatsSO stats)
+        /// <summary>A Utility definition whose levels carry no ability, the given stats and ToAwakePoints.</summary>
+        private EquipmentDefinitionSO NewDefinition(params (AgilityBoosterStatsSO stats, int cooldown)[] levels)
         {
-            AgilityBoosterEquipment booster = NewInactiveGameObject("Booster").AddComponent<AgilityBoosterEquipment>();
-            EquipmentStateMachine stateMachine = booster.GetComponent<EquipmentStateMachine>();
-            Assert.That(stateMachine, Is.Not.Null, "RequireComponent should have added the EquipmentStateMachine");
-
-            SerializedObject so = new SerializedObject(booster);
-            so.FindProperty("_statsConfig").objectReferenceValue = stats;
-            so.FindProperty("_toAwakePoints").intValue = ToAwakePoints;
-            so.FindProperty("_shipTurnRoster").objectReferenceValue = _roster;
-            so.ApplyModifiedPropertiesWithoutUndo();
-
-            LifecycleInvoker.Invoke(booster, typeof(global::ShipEquipment), "Awake");
-            LifecycleInvoker.Invoke(stateMachine, typeof(EquipmentStateMachine), "Awake");
-            Enable(booster);
-            LifecycleInvoker.Invoke(stateMachine, typeof(EquipmentStateMachine), "Start");
-            return booster;
+            EquipmentDefinitionSO definition = NewSO<EquipmentDefinitionSO>();
+            var entries = new EquipmentLevel[levels.Length];
+            for (int i = 0; i < levels.Length; i++)
+                entries[i] = new EquipmentLevel(null, levels[i].stats, ToAwakePoints, levels[i].cooldown);
+            definition.Configure(EquipmentType.Utility, entries);
+            return definition;
         }
 
-        private static void Enable(AgilityBoosterEquipment booster)
+        /// <summary>A one-level booster with <paramref name="stats"/> and a 1-turn cooldown.</summary>
+        private AgilityBoosterEquipment NewBooster(AgilityBoosterStatsSO stats) =>
+            NewLeveledBooster(NewDefinition((stats, 1)));
+
+        /// <summary>Leveled booster: everything comes from <paramref name="definition"/> at <paramref name="startingLevel"/>.</summary>
+        private AgilityBoosterEquipment NewLeveledBooster(EquipmentDefinitionSO definition, int startingLevel = 1) =>
+            ShipEquipmentRig.Build<AgilityBoosterEquipment>(NewInactiveGameObject("Booster"), definition, so =>
+            {
+                so.FindProperty("_startingLevel").intValue = startingLevel;
+                so.FindProperty("_shipTurnRoster").objectReferenceValue = _roster;
+            });
+
+        /// <summary>A booster with no definition: expects the error ShipEquipment logs in Awake.</summary>
+        private AgilityBoosterEquipment NewBoosterWithoutDefinition()
         {
-            LogAssert.Expect(LogType.Error, NoFloorError);
-            LifecycleInvoker.Invoke(booster, typeof(global::ShipEquipment), "OnEnable");
+            LogAssert.Expect(LogType.Error, ShipEquipmentRig.MissingDefinitionError);
+            return ShipEquipmentRig.Build<AgilityBoosterEquipment>(NewInactiveGameObject("Booster"), null,
+                so => so.FindProperty("_shipTurnRoster").objectReferenceValue = _roster);
         }
 
-        private static void Disable(AgilityBoosterEquipment booster) =>
-            LifecycleInvoker.Invoke(booster, typeof(global::ShipEquipment), "OnDisable");
+        private static void Enable(AgilityBoosterEquipment booster) => ShipEquipmentRig.Enable(booster);
+
+        private static void Disable(AgilityBoosterEquipment booster) => ShipEquipmentRig.Disable(booster);
 
         // ---------------------------------------------------------------- Bonuses
 
         [Test]
         public void GetFlatAgilityBonus_WithStats_ReturnsTheStatsValue()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(flat: 25, percentage: 0f, cooldownTurns: 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(flat: 25, percentage: 0f));
 
             Assert.That(booster.GetFlatAgilityBonus(), Is.EqualTo(25));
         }
@@ -79,9 +82,19 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void GetPercentageAgilityBonus_WithStats_ReturnsTheStatsValue()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(flat: 0, percentage: 15f, cooldownTurns: 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(flat: 0, percentage: 15f));
 
             Assert.That(booster.GetPercentageAgilityBonus(), Is.EqualTo(15f).Within(0.0001f));
+        }
+
+        [Test]
+        public void GetFlatAgilityBonus_Leveled_ReturnsTheStatsOfTheStartingLevel()
+        {
+            EquipmentDefinitionSO definition = NewDefinition((NewStats(10, 0f), 2), (NewStats(30, 0f), 2));
+
+            AgilityBoosterEquipment booster = NewLeveledBooster(definition, startingLevel: 2);
+
+            Assert.That(booster.GetFlatAgilityBonus(), Is.EqualTo(30));
         }
 
         [Test]
@@ -100,12 +113,20 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
             Assert.That(booster.GetPercentageAgilityBonus(), Is.EqualTo(0f).Within(0.0001f));
         }
 
+        [Test]
+        public void GetFlatAgilityBonus_WithoutDefinition_ReturnsZero()
+        {
+            AgilityBoosterEquipment booster = NewBoosterWithoutDefinition();
+
+            Assert.That(booster.GetFlatAgilityBonus(), Is.EqualTo(0));
+        }
+
         // ---------------------------------------------------------------- Awakening ↔ roster
 
         [Test]
         public void Start_FreshBooster_IsNotInTheRoster()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
 
             Assert.That(booster.IsAwake, Is.False);
             Assert.That(_roster.Contains(booster), Is.False);
@@ -114,7 +135,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void AddAwakeningPoints_BelowThreshold_DoesNotRegister()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
 
             booster.AddAwakeningPoints(ToAwakePoints - 1);
 
@@ -124,7 +145,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void AddAwakeningPoints_ReachingThreshold_RegistersInTheRoster()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
 
             booster.AddAwakeningPoints(ToAwakePoints);
 
@@ -135,7 +156,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void RemoveAwakeningPoints_UndoingTheAwakening_UnregistersFromTheRoster()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             booster.RemoveAwakeningPoints(1);
@@ -147,7 +168,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnDisable_WhileAwake_UnregistersFromTheRoster()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             Disable(booster);
@@ -158,7 +179,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnEnable_ReEnabledWhileStillAwake_RegistersAgain()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints);
             Disable(booster);
 
@@ -171,7 +192,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void AddAwakeningPoints_AfterOnDisable_DoesNotRegister()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
             Disable(booster);
 
             booster.AddAwakeningPoints(ToAwakePoints);
@@ -182,9 +203,9 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         // ---------------------------------------------------------------- OnShipTurnEnded
 
         [Test]
-        public void OnShipTurnEnded_Awake_StartsTheCooldownFromStats()
+        public void OnShipTurnEnded_Awake_StartsTheCooldownOfTheLevel()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, cooldownTurns: 3));
+            AgilityBoosterEquipment booster = NewLeveledBooster(NewDefinition((NewStats(20, 0f), 3)));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             booster.OnShipTurnEnded();
@@ -194,9 +215,34 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         }
 
         [Test]
+        public void OnShipTurnEnded_StartingLevelTwo_StartsTheCooldownOfLevelTwo()
+        {
+            EquipmentDefinitionSO definition = NewDefinition((NewStats(20, 0f), 2), (NewStats(20, 0f), 4));
+            AgilityBoosterEquipment booster = NewLeveledBooster(definition, startingLevel: 2);
+            booster.AddAwakeningPoints(ToAwakePoints);
+
+            booster.OnShipTurnEnded();
+
+            Assert.That(booster.Cooldown, Is.EqualTo(4));
+        }
+
+        /// <summary>With 0 the booster would never leave the active state, and would boost forever.</summary>
+        [Test]
+        public void OnShipTurnEnded_LevelCooldownZero_CooldownIsOneTurn()
+        {
+            AgilityBoosterEquipment booster = NewLeveledBooster(NewDefinition((NewStats(20, 0f), 0)));
+            booster.AddAwakeningPoints(ToAwakePoints);
+
+            booster.OnShipTurnEnded();
+
+            Assert.That(booster.IsOnCooldown, Is.True);
+            Assert.That(booster.Cooldown, Is.EqualTo(1));
+        }
+
+        [Test]
         public void OnShipTurnEnded_Awake_ConsumesEveryAwakeningPoint()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             booster.OnShipTurnEnded();
@@ -207,7 +253,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnShipTurnEnded_Awake_UnregistersFromTheRoster()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             booster.OnShipTurnEnded();
@@ -216,11 +262,12 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
             Assert.That(_roster.Contains(booster), Is.False);
         }
 
+        /// <summary>Without a definition CooldownTurns is 0: the booster must still leave the active state.</summary>
         [Test]
-        public void OnShipTurnEnded_AwakeWithoutStats_CooldownIsOneTurn()
+        public void OnShipTurnEnded_AwakeWithoutDefinition_CooldownIsOneTurn()
         {
-            AgilityBoosterEquipment booster = NewBooster(null);
-            booster.AddAwakeningPoints(ToAwakePoints);
+            AgilityBoosterEquipment booster = NewBoosterWithoutDefinition();
+            booster.AddAwakeningPoints(global::ShipEquipment.FallbackAwakeningPoints);
 
             booster.OnShipTurnEnded();
 
@@ -231,7 +278,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnShipTurnEnded_NotAwake_LeavesPointsAndStateUntouched()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f, 2));
+            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints - 1);
 
             booster.OnShipTurnEnded();
@@ -244,8 +291,8 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void RosterNotifyShipTurnEnded_TwoAwakeBoosters_BothGoOnCooldownAndLeaveTheRoster()
         {
-            AgilityBoosterEquipment first = NewBooster(NewStats(20, 0f, 2));
-            AgilityBoosterEquipment second = NewBooster(NewStats(10, 0f, 2));
+            AgilityBoosterEquipment first = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment second = NewBooster(NewStats(10, 0f));
             first.AddAwakeningPoints(ToAwakePoints);
             second.AddAwakeningPoints(ToAwakePoints);
 

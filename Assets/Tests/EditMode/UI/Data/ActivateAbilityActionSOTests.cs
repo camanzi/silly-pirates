@@ -83,10 +83,14 @@ namespace SillyPirates.Tests.EditMode.UI.Data
         // The manual/automatic split of the offensive hierarchy, on the real components (ShipEquipmentRig runs
         // their lifecycle so AddAwakeningPoints drives the real state machine).
 
+        private T BuildEquipment<T>(string name) where T : global::ShipEquipment =>
+            ShipEquipmentRig.Build<T>(NewInactiveGameObject(name),
+                                      Track(ShipEquipmentRig.NewDefaultDefinition(EquipmentType.Offensive)));
+
         [Test]
         public void CanExecute_AwakeManualOffensiveEquipment_ReturnsTrue()
         {
-            OffensiveEquipment manual = ShipEquipmentRig.Build<OffensiveEquipment>(NewInactiveGameObject("net"));
+            OffensiveEquipment manual = BuildEquipment<OffensiveEquipment>("net");
             manual.AddAwakeningPoints(ShipEquipmentRig.ToAwakePoints);
 
             Assert.That(manual.IsAwake, Is.True);
@@ -96,7 +100,7 @@ namespace SillyPirates.Tests.EditMode.UI.Data
         [Test]
         public void CanExecute_AsleepManualOffensiveEquipment_ReturnsFalse()
         {
-            OffensiveEquipment manual = ShipEquipmentRig.Build<OffensiveEquipment>(NewInactiveGameObject("net"));
+            OffensiveEquipment manual = BuildEquipment<OffensiveEquipment>("net");
 
             Assert.That(_action.CanExecute(manual, new FakeTurnAgent()), Is.False);
         }
@@ -104,8 +108,7 @@ namespace SillyPirates.Tests.EditMode.UI.Data
         [Test]
         public void CanExecute_AwakeAutomaticOffensiveEquipment_ReturnsFalse()
         {
-            AutomaticOffensiveEquipment automatic =
-                ShipEquipmentRig.Build<AutomaticOffensiveEquipment>(NewInactiveGameObject("cannon"));
+            AutomaticOffensiveEquipment automatic = BuildEquipment<AutomaticOffensiveEquipment>("cannon");
             automatic.AddAwakeningPoints(ShipEquipmentRig.ToAwakePoints);
 
             Assert.That(automatic.IsAwake, Is.True);

@@ -5,23 +5,18 @@ public class RestoringAuraCommand : ICommand
     private readonly IInteractableElement _caster;
     private readonly GridCharacter _target;
     private readonly float _reviveHpPercentage;
-    private readonly int _cooldown;
 
-    public RestoringAuraCommand(IInteractableElement caster, GridCharacter target, float reviveHpPercentage, int cooldown)
+    public RestoringAuraCommand(IInteractableElement caster, GridCharacter target, float reviveHpPercentage)
     {
         _caster = caster;
         _target = target;
         _reviveHpPercentage = reviveHpPercentage;
-        _cooldown = cooldown;
     }
 
     public async Awaitable ExecuteAsync()
     {
-        if (_caster is IAwakable awakable)
-        {
-            awakable.ConsumeAllAwakeningPoints();
-            awakable.Cooldown = _cooldown;
-        }
+        // The cooldown is the one of the caster's current level.
+        EquipmentCooldownUtils.ConsumeAndStartCooldown(_caster);
 
         _target.Health.Revive(_target.Health.MaxHp * _reviveHpPercentage);
 

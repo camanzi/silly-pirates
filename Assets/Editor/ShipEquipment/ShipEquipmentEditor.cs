@@ -80,6 +80,8 @@ public class ShipEquipmentEditor : Editor
         ObjectChangeEvents.changesPublished -= OnChangesPublished;
     }
 
+    private readonly List<EquipmentLevelIssue> _levelIssues = new List<EquipmentLevelIssue>();
+
     public override void OnInspectorGUI()
     {
         if (DrawDefaultInspector())
@@ -89,33 +91,48 @@ public class ShipEquipmentEditor : Editor
         }
 
         if (!serializedObject.isEditingMultipleObjects)
+        {
+            DrawLevelSection((ShipEquipment)target);
             DrawFootprintPreview();
-
-        var equipment = (ShipEquipment)target;
-        var statsConfig = equipment.StatsConfig;
-        var equipmentType = equipment.EquipmentType;
-
-        EditorGUILayout.Space();
-
-        if (statsConfig == null)
-        {
-            EditorGUILayout.HelpBox("Stats Config is not assigned.", MessageType.Warning);
-            return;
-        }
-
-        bool mismatch = equipmentType == EquipmentType.Offensive && statsConfig is not OffensiveEquipmentStatsSO
-                     || equipmentType == EquipmentType.Defensive && statsConfig is not DefensiveEquipmentStatsSO;
-
-        if (mismatch)
-        {
-            string expected = equipmentType == EquipmentType.Offensive
-                ? nameof(OffensiveEquipmentStatsSO)
-                : nameof(DefensiveEquipmentStatsSO);
-            EditorGUILayout.HelpBox(
-                $"Stats Config type mismatch: {equipmentType} equipment requires a {expected}.",
-                MessageType.Error);
         }
     }
+
+    #region Levels
+
+    /// <summary>
+    /// A summary of the level in use and the validation problems (a missing definition is one of them, as an
+    /// error). The checks live in the runtime.
+    /// </summary>
+    private void DrawLevelSection(ShipEquipment equipment)
+    {
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Level", EditorStyles.boldLabel);
+
+        EquipmentDefinitionSO definition = equipment.Definition;
+        if (definition != null
+            && definition.TryGetLevel(equipment.StartingLevel, out EquipmentLevel level, out int resolvedLevel))
+        {
+            string ability = level.Ability != null ? level.Ability.name : "(none)";
+            string stats = level.Stats != null ? level.Stats.name : "(none)";
+            string visual = level.VisualPrefab != null ? level.VisualPrefab.name : "(prefab's own)";
+            EditorGUILayout.HelpBox(
+                $"Level {resolvedLevel} / {definition.MaxLevel} of '{definition.name}' ({definition.EquipmentType})\n" +
+                $"Ability: {ability}\nStats: {stats}\n" +
+                $"Awakening points: {level.AwakeningPoints}   Cooldown: {level.Cooldown}\nVisual: {visual}",
+                MessageType.None);
+        }
+
+        _levelIssues.Clear();
+        equipment.ValidateLevels(_levelIssues);
+        for (int i = 0; i < _levelIssues.Count; i++)
+        {
+            EquipmentLevelIssue issue = _levelIssues[i];
+            string message = issue.Level > 0 ? $"Level {issue.Level}: {issue.Message}" : issue.Message;
+            EditorGUILayout.HelpBox(message, issue.IsError ? MessageType.Error : MessageType.Warning);
+        }
+    }
+
+    #endregion
 
     #region Inspector mini-map
 

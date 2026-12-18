@@ -30,6 +30,10 @@ public class OffensiveEquipment : ShipEquipment, IDMGTypeOwner, IAimable
             ? _dmgTypeModifiers[^1].GetDMGTypeOverride()
             : DamageType.None;
 
+    // The aim pivot holds the mesh and the muzzle: it is where a level's visual goes. Null when the pivot is the
+    // root, which is never cleared.
+    protected override Transform DefaultVisualRoot => _aimPivot;
+
     public void AddDMGTypeModifier(IDMGTypeModifier m) => _dmgTypeModifiers.Add(m);
     public void RemoveDMGTypeModifier(IDMGTypeModifier m) => _dmgTypeModifiers.Remove(m);
 

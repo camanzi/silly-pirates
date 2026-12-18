@@ -7,7 +7,7 @@ public class ShootWithEquipmentAbility : AbilityBase, IMultiTargetAbility, IOffe
     [Header("Cannon ability configs")]
     [SerializeField] private int _maxTargets = 1;
     [SerializeField] private DamageTypeProjectileConfigSO _projectileConfig;
-    [SerializeField] private int _cooldown = 2;
+    // No cooldown here: it belongs to the equipment's level (IEquipmentStats.CooldownTurns).
     [SerializeField] private int _baseDMG;
     [SerializeField] private DamageType _baseDMGType;
 
@@ -41,7 +41,7 @@ public class ShootWithEquipmentAbility : AbilityBase, IMultiTargetAbility, IOffe
 
     private ShootCommand BuildCommand(IInteractableElement caster, List<ITargettable> targets, IBroadsideImpactGate gate = null)
     {
-        return new ShootCommand(caster, targets, _projectileConfig, _cooldown,
+        return new ShootCommand(caster, targets, _projectileConfig,
                                 _baseDMG, _baseDMGType, trajectoryConfigData,
                                 _fireSfx, _sfxChannel, _muzzleVfx, _vfxChannel, gate);
     }

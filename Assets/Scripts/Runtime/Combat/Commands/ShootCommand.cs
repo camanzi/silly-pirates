@@ -7,7 +7,6 @@ public class ShootCommand : ICommand
     private IInteractableElement _caster;
     private List<ITargettable> _targets;
     private DamageTypeProjectileConfigSO _projectileConfig;
-    private int _cooldown;
 
     private TrajectoryConfigsSO _trajectoryConfigData;
     private readonly int _baseDMG;
@@ -25,7 +24,7 @@ public class ShootCommand : ICommand
 
     private static readonly Vector3 ProjectileScale = new(0.8f, 0.8f, 1.4f);
 
-    public ShootCommand(IInteractableElement caster, List<ITargettable> targets, DamageTypeProjectileConfigSO projectileConfig, int cooldown, int baseDMG, DamageType baseDMGType, TrajectoryConfigsSO trajectoryConfigData,
+    public ShootCommand(IInteractableElement caster, List<ITargettable> targets, DamageTypeProjectileConfigSO projectileConfig, int baseDMG, DamageType baseDMGType, TrajectoryConfigsSO trajectoryConfigData,
         SoundEventSO fireSfx = null, SfxCueEventChannel sfxChannel = null, VFXController muzzleVfx = null, VfxCueEventChannel vfxChannel = null,
         IBroadsideImpactGate impactGate = null)
     {
@@ -33,7 +32,6 @@ public class ShootCommand : ICommand
         _caster = caster;
         _targets = targets;
         _projectileConfig = projectileConfig;
-        _cooldown = cooldown;
         _baseDMG = baseDMG;
         _baseDMGType = baseDMGType;
         _trajectoryConfigData = trajectoryConfigData;
@@ -48,10 +46,8 @@ public class ShootCommand : ICommand
 
     public async Awaitable ExecuteAsync()
     {
-        if (_caster is IAwakable awakable)
-            awakable.ConsumeAllAwakeningPoints();
-
-        if (_caster is IAwakable awakableElement) awakableElement.Cooldown = _cooldown;
+        // The cooldown is the one of the caster's current level.
+        EquipmentCooldownUtils.ConsumeAndStartCooldown(_caster);
 
         _flightTasks.Clear();
 

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e4e35d8a1d5a1442b97013381481b1f, type: 3}
+  m_Name: Def_AgilityBooster
+  m_EditorClassIdentifier: SillyPirates.Runtime::EquipmentDefinitionSO
+  _equipmentType: 3
+  _levels:
+  - _ability: {fileID: 0}
+    _stats: {fileID: 11400000, guid: 4f4488167a2dff44bb97338459bb6062, type: 2}
+    _awakeningPoints: 2
+    _cooldown: 2
+    _visualPrefab: {fileID: 0}

@@ -285,6 +285,9 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+  _definition: {fileID: 11400000, guid: e1de889ac3e3b6d4fb3408d4541c9bb3, type: 2}
+  _startingLevel: 1
+  _visualRoot: {fileID: 0}
   _equipmentType: 0
   _statsConfig: {fileID: 11400000, guid: 87e68b33db5a712449ae69b6019d2aeb, type: 2}
   _toAwakePoints: 2

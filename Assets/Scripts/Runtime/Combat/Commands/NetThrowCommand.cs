@@ -7,7 +7,6 @@ public class NetThrowCommand : ICommand
     private readonly IInteractableElement _caster;
     private readonly List<ITargettable> _targets;
     private readonly GameObject _projectilePrefab;
-    private readonly int _cooldown;
     private readonly SlowPassiveSO _slowPassiveSO;
     private readonly TrajectoryConfigsSO _trajectoryConfigData;
     private readonly VFXController _muzzleVfx;
@@ -21,7 +20,6 @@ public class NetThrowCommand : ICommand
         IInteractableElement caster,
         List<ITargettable> targets,
         GameObject projectilePrefab,
-        int cooldown,
         SlowPassiveSO slowPassiveSO,
         TrajectoryConfigsSO trajectoryConfigData,
         VFXController muzzleVfx = null,
@@ -30,7 +28,6 @@ public class NetThrowCommand : ICommand
         _caster = caster;
         _targets = targets;
         _projectilePrefab = projectilePrefab;
-        _cooldown = cooldown;
         _slowPassiveSO = slowPassiveSO;
         _trajectoryConfigData = trajectoryConfigData;
         _muzzleVfx = muzzleVfx;
@@ -42,10 +39,8 @@ public class NetThrowCommand : ICommand
 
     public async Awaitable ExecuteAsync()
     {
-        if (_caster is IAwakable awakable)
-            awakable.ConsumeAllAwakeningPoints();
-
-        if (_caster is IAwakable awakableElement) awakableElement.Cooldown = _cooldown;
+        // The cooldown is the one of the caster's current level.
+        EquipmentCooldownUtils.ConsumeAndStartCooldown(_caster);
 
         _flightTasks.Clear();
 
