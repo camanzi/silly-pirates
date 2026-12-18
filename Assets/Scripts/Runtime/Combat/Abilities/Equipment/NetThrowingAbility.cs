@@ -1,8 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// The net thrower's ability: fired manually (the crew activates the equipment, the player picks the targets),
+/// it never takes part in the Broadside.
+/// </summary>
 [CreateAssetMenu(fileName = "Net Throwing Ability", menuName = "Abilities/Equipment/Net Throwing Ability")]
-public class NetThrowingAbility : AbilityBase, IMultiTargetAbility, IOffensiveAbility, IBroadsideAbility
+public class NetThrowingAbility : AbilityBase, IMultiTargetAbility, IOffensiveAbility
 {
     [Header("Net Throwing configs")]
     [SerializeField] private int _maxTargets = 1;
@@ -29,16 +33,9 @@ public class NetThrowingAbility : AbilityBase, IMultiTargetAbility, IOffensiveAb
     public override ICommand CreateCommand(IInteractableElement caster, TargetingData? targetingData, ref object cache)
         => BuildCommand(caster, _selectionCtx.CurrentTargets);
 
-    public ICommand CreateBroadsideCommand(IInteractableElement caster, List<ITargettable> targets, IBroadsideImpactGate gate)
-        => BuildCommand(caster, targets, gate);
-
-    // Damageless: the slow it applies is not simulated, the net only picks (and keeps) its targets.
-    public BroadsideShotProfile GetBroadsideShotProfile(IInteractableElement caster)
-        => new(MaxTargets, 0f, DamageType.None);
-
-    private NetThrowCommand BuildCommand(IInteractableElement caster, List<ITargettable> targets, IBroadsideImpactGate gate = null)
+    private NetThrowCommand BuildCommand(IInteractableElement caster, List<ITargettable> targets)
     {
-        return new NetThrowCommand(caster, targets, _projectilePrefab, _cooldown, _slowPassiveSO, trajectoryConfigData, _muzzleVfx, _vfxChannel, gate);
+        return new NetThrowCommand(caster, targets, _projectilePrefab, _cooldown, _slowPassiveSO, trajectoryConfigData, _muzzleVfx, _vfxChannel);
     }
 
     public override AbilityPreviewData GetPreviewData(IInteractableElement caster, TargetingData targetingData, ref object cache)

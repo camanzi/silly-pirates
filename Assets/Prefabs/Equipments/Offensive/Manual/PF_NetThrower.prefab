@@ -96,7 +96,6 @@ GameObject:
   - component: {fileID: 3396432568083378843}
   - component: {fileID: 4630259129080026963}
   - component: {fileID: 8440231721970415517}
-  - component: {fileID: 6193416129913163730}
   m_Layer: 0
   m_Name: PF_NetThrower
   m_TagString: Untagged
@@ -306,8 +305,6 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
   _muzzleAnchor: {fileID: 3311076610313425691}
-  _broadsideRoster: {fileID: 11400000, guid: b7a1c3d5e9f24a6b8c0d1e2f3a4b5c6d, type: 2}
-  _character: {fileID: 11400000, guid: 2969defb657e41d479565439184a543b, type: 2}
   _aimPivot: {fileID: 855184569932106860}
 --- !u!114 &5683350261739841425
 MonoBehaviour:
@@ -391,21 +388,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EquipmentAnimationController
   _meshHolder: {fileID: 855184569932106860}
---- !u!114 &6193416129913163730
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7001952474703628977}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 31ddbb4d54c4a9941a21e9f9d76a3c17, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SillyPirates.Runtime::EquipmentTargetAimer
-  _plan: {fileID: 11400000, guid: e194487d32b726946b51df3014b907c2, type: 2}
-  _aimDuration: 0.2
-  _restDuration: 0.35
 --- !u!1001 &2074573765119093538
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -499,7 +481,7 @@ PrefabInstance:
     - target: {fileID: 5835306874188514479, guid: eb1b2a49845b4c840b19bbdf22760799, type: 3}
       propertyPath: _interactionSet
       value: 
-      objectReference: {fileID: 11400000, guid: e8b273f7149d6044490654946c36cfe9, type: 2}
+      objectReference: {fileID: 11400000, guid: c3674d5d8f11458a9bc0ab73155565f9, type: 2}
     - target: {fileID: 5835306874188514479, guid: eb1b2a49845b4c840b19bbdf22760799, type: 3}
       propertyPath: _bindedMenuElement
       value: 

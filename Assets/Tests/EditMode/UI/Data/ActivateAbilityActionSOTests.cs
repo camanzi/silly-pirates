@@ -7,7 +7,8 @@ namespace SillyPirates.Tests.EditMode.UI.Data
     /// <summary>
     /// Readiness of the "activate ability" interaction. Spec (ActivateAbilityActionSO.CanExecute): only an
     /// IAwakable can be activated, only while awake, and never an IAutoActivatedEquipment — that equipment acts
-    /// by itself and the crew only awakens it. Runs against plain fakes: CanExecute reads only these interfaces.
+    /// by itself and the crew only awakens it. Mostly plain fakes (CanExecute reads only these interfaces), plus
+    /// the real offensive equipment: the manual OffensiveEquipment can be activated, AutomaticOffensiveEquipment never.
     /// </summary>
     public class ActivateAbilityActionSOTests : ScriptableObjectFixture
     {
@@ -76,6 +77,39 @@ namespace SillyPirates.Tests.EditMode.UI.Data
         public void CanExecute_ElementThatIsNotAwakable_ReturnsFalse()
         {
             Assert.That(_action.CanExecute(new FakeElement(), new FakeTurnAgent()), Is.False);
+        }
+
+        // ---------------------------------------------------------------- Real offensive equipment
+        // The manual/automatic split of the offensive hierarchy, on the real components (ShipEquipmentRig runs
+        // their lifecycle so AddAwakeningPoints drives the real state machine).
+
+        [Test]
+        public void CanExecute_AwakeManualOffensiveEquipment_ReturnsTrue()
+        {
+            OffensiveEquipment manual = ShipEquipmentRig.Build<OffensiveEquipment>(NewInactiveGameObject("net"));
+            manual.AddAwakeningPoints(ShipEquipmentRig.ToAwakePoints);
+
+            Assert.That(manual.IsAwake, Is.True);
+            Assert.That(_action.CanExecute(manual, new FakeTurnAgent()), Is.True);
+        }
+
+        [Test]
+        public void CanExecute_AsleepManualOffensiveEquipment_ReturnsFalse()
+        {
+            OffensiveEquipment manual = ShipEquipmentRig.Build<OffensiveEquipment>(NewInactiveGameObject("net"));
+
+            Assert.That(_action.CanExecute(manual, new FakeTurnAgent()), Is.False);
+        }
+
+        [Test]
+        public void CanExecute_AwakeAutomaticOffensiveEquipment_ReturnsFalse()
+        {
+            AutomaticOffensiveEquipment automatic =
+                ShipEquipmentRig.Build<AutomaticOffensiveEquipment>(NewInactiveGameObject("cannon"));
+            automatic.AddAwakeningPoints(ShipEquipmentRig.ToAwakePoints);
+
+            Assert.That(automatic.IsAwake, Is.True);
+            Assert.That(_action.CanExecute(automatic, new FakeTurnAgent()), Is.False);
         }
     }
 }

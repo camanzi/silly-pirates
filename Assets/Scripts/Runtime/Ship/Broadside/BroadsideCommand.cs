@@ -6,8 +6,8 @@ using UnityEngine;
 /// <summary>
 /// One wave of the Broadside as a single command: every shot starts after its own delay and they all fly
 /// together. Each shot is started without being awaited and its Awaitable kept, then all of them are awaited
-/// in turn — the same scheme ShootCommand uses for the projectiles of a multishot. ShootCommand/NetThrowCommand
-/// keep their state per instance, so running several at once is safe.
+/// in turn — the same scheme ShootCommand uses for the projectiles of a multishot. ShootCommand keeps its
+/// state per instance, so running several at once is safe.
 ///
 /// The wave can be built lazily (<see cref="BroadsideCommand(Func{Wave}, CancellationToken)"/>): the shots are
 /// then created when the wave starts, i.e. after every earlier wave has landed, so a target that died in the

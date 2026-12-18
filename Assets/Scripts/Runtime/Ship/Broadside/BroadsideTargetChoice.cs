@@ -2,11 +2,15 @@
 public enum BroadsideChoiceSource
 {
     /// <summary>Nothing picked yet: the next plan rebuild picks it through the equipment's character.</summary>
-    None,
+    None = 0,
     /// <summary>Picked automatically by the character on awakening, then frozen.</summary>
-    Auto,
-    /// <summary>Set by the player (override, hook for a later tranche).</summary>
-    Manual
+    Auto = 1,
+    /// <summary>
+    /// Set by a mechanic that overwrites the automatic aim (hook for a later tranche). Not to be confused with a
+    /// manual equipment (<see cref="OffensiveEquipment"/>), which the player activates and aims and which never
+    /// enters the broadside.
+    /// </summary>
+    Override = 2
 }
 
 /// <summary>
@@ -26,7 +30,7 @@ public readonly struct BroadsideTargetChoice
 
     public static BroadsideTargetChoice None => default;
     public static BroadsideTargetChoice Auto(ITargettable target) => new(target, BroadsideChoiceSource.Auto);
-    public static BroadsideTargetChoice Manual(ITargettable target) => new(target, BroadsideChoiceSource.Manual);
+    public static BroadsideTargetChoice Override(ITargettable target) => new(target, BroadsideChoiceSource.Override);
 
     public bool HasChoice => Source != BroadsideChoiceSource.None;
 }

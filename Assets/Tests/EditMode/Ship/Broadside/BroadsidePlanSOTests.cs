@@ -34,21 +34,22 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
 
         private void CountChange() => _changedCount++;
 
-        private OffensiveEquipment NewEquipment(string name) => NewInactiveGameObject(name).AddComponent<OffensiveEquipment>();
+        private AutomaticOffensiveEquipment NewEquipment(string name) =>
+            NewInactiveGameObject(name).AddComponent<AutomaticOffensiveEquipment>();
 
         /// <summary>
         /// Two targets (10 HP, 100 HP) and two equipment: "killer" shoots the 10 HP one for 20 (dies in wave 0),
         /// "idle" accepts no target and stays unplanned.
         /// </summary>
-        private (BroadsidePlan plan, BroadsideIdMap map, OffensiveEquipment killer, OffensiveEquipment idle,
+        private (BroadsidePlan plan, BroadsideIdMap map, AutomaticOffensiveEquipment killer, AutomaticOffensiveEquipment idle,
                  FakeTargettable weak, FakeTargettable tough) BuildScenario()
         {
             var sim = new BroadsideSimBuilder();
             var map = new BroadsideIdMap();
             var weak = new FakeTargettable("weak");
             var tough = new FakeTargettable("tough");
-            OffensiveEquipment killer = NewEquipment("killer");
-            OffensiveEquipment idle = NewEquipment("idle");
+            AutomaticOffensiveEquipment killer = NewEquipment("killer");
+            AutomaticOffensiveEquipment idle = NewEquipment("idle");
             AnyTargetBroadsideCharacterSO any = NewSO<AnyTargetBroadsideCharacterSO>();
 
             BroadsideSimTarget weakTarget = sim.AddTarget(hp: 10f);

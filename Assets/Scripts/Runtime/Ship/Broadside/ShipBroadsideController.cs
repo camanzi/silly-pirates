@@ -4,7 +4,7 @@ using System.Threading;
 using UnityEngine;
 
 /// <summary>
-/// Plans and fires the Broadside: every offensive equipment armed in the <see cref="BroadsideRosterSO"/>
+/// Plans and fires the Broadside: every automatic offensive equipment armed in the <see cref="BroadsideRosterSO"/>
 /// shoots during the ship's turn, in waves defined by the <see cref="BroadsideZoneTile"/> it stands on.
 ///
 /// Planning: it owns the <see cref="BroadsidePlanner"/>, which keeps <see cref="BroadsidePlanSO"/> up to date
@@ -118,7 +118,7 @@ public class ShipBroadsideController : MonoBehaviour
                     IReadOnlyList<BroadsidePlannedShot> shots = plan.Waves[w].Shots;
                     for (int s = 0; s < shots.Count; s++)
                     {
-                        OffensiveEquipment equipment = map.GetShooter(shots[s].SlotIndex);
+                        AutomaticOffensiveEquipment equipment = map.GetShooter(shots[s].SlotIndex);
                         ITargettable target = map.GetTarget(shots[s].TargetId);
                         if (equipment == null || target == null) continue;
                         _threatChannel.RaiseEvent(AbilityThreatCue.Begin(equipment.BroadsideAbility, equipment,
@@ -167,13 +167,13 @@ public class ShipBroadsideController : MonoBehaviour
     {
         int count = wave.Shots.Count;
         var shotCounts = new List<int>(count);
-        var equipments = new OffensiveEquipment[count];
+        var equipments = new AutomaticOffensiveEquipment[count];
         var targets = new List<ITargettable>[count];
 
         for (int i = 0; i < count; i++)
         {
             BroadsidePlannedShot planned = wave.Shots[i];
-            OffensiveEquipment equipment = map.GetShooter(planned.SlotIndex);
+            AutomaticOffensiveEquipment equipment = map.GetShooter(planned.SlotIndex);
             AbilityBase ability = equipment != null ? equipment.BroadsideAbility : null;
 
             if (equipment == null || !equipment.isActiveAndEnabled || ability is not IBroadsideAbility)

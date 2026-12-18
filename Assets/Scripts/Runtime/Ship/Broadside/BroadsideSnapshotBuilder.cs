@@ -131,7 +131,7 @@ public sealed class BroadsideSnapshotBuilder
         for (int i = 0; i < entries.Count; i++)
         {
             BroadsideEntry entry = entries[i];
-            OffensiveEquipment equipment = entry.Equipment;
+            AutomaticOffensiveEquipment equipment = entry.Equipment;
             if (equipment == null || !equipment.isActiveAndEnabled || !equipment.IsAwake) continue;
 
             AbilityBase ability = equipment.BroadsideAbility;
@@ -177,7 +177,7 @@ public sealed class BroadsideSnapshotBuilder
     /// the other cells are ignored. False when the equipment has no floor tilemap or its anchor does not
     /// stand on a zone tile: it is left out and stays armed.
     /// </summary>
-    public static bool TryGetFiringPriority(OffensiveEquipment equipment, bool logWarning, out int priority)
+    public static bool TryGetFiringPriority(AutomaticOffensiveEquipment equipment, bool logWarning, out int priority)
     {
         priority = 0;
         var tilemap = equipment.activeTilemap;

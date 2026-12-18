@@ -4,14 +4,14 @@ using UnityEngine;
 /// <summary>What one armed equipment is predicted to do in the next broadside, in scene terms.</summary>
 public readonly struct BroadsideShotPreview
 {
-    public readonly OffensiveEquipment Equipment;
+    public readonly AutomaticOffensiveEquipment Equipment;
     public readonly ITargettable Target;
     public readonly BroadsidePlannedShot Shot;
 
     /// <summary>The wave in which the target dies, -1 when it survives the broadside.</summary>
     public readonly int TargetDeathWave;
 
-    public BroadsideShotPreview(OffensiveEquipment equipment, ITargettable target, BroadsidePlannedShot shot, int targetDeathWave)
+    public BroadsideShotPreview(AutomaticOffensiveEquipment equipment, ITargettable target, BroadsidePlannedShot shot, int targetDeathWave)
     {
         Equipment = equipment;
         Target = target;
@@ -66,7 +66,7 @@ public class BroadsidePlanSO : ScriptableObject, ICombatSessionResettable
     }
 
     /// <summary>The planned shot of an armed equipment. False when it is not armed or has nothing to shoot.</summary>
-    public bool TryGetShot(OffensiveEquipment equipment, out BroadsideShotPreview preview)
+    public bool TryGetShot(AutomaticOffensiveEquipment equipment, out BroadsideShotPreview preview)
     {
         preview = default;
         int slot = _map.SlotOf(equipment);

@@ -7,10 +7,10 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
     /// The armed-equipment roster and its frozen target choices. Spec (BroadsideRosterSO + plan 1.5):
     /// Register arms with no choice (re-registering keeps the place, drops the choice) and raises;
     /// FreezeAutoChoice sets an Auto choice only when there is none and never raises (a rebuild must not trigger a
-    /// rebuild); SetManualTarget / ClearManualTarget raise; ResetForNewCombat clears and raises.
+    /// rebuild); SetOverrideTarget / ClearOverrideTarget raise; ResetForNewCombat clears and raises.
     ///
     /// A fresh roster per test (the project asset is a CombatSession resettable). Equipment are real
-    /// OffensiveEquipment components on inactive GameObjects: only their identity is used, no lifecycle runs.
+    /// AutomaticOffensiveEquipment components on inactive GameObjects: only their identity is used, no lifecycle runs.
     /// </summary>
     public class BroadsideRosterSOTests : ScriptableObjectFixture
     {
@@ -33,10 +33,10 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
 
         private void CountChange() => _changedCount++;
 
-        private OffensiveEquipment NewEquipment(string name = "cannon") =>
-            NewInactiveGameObject(name).AddComponent<OffensiveEquipment>();
+        private AutomaticOffensiveEquipment NewEquipment(string name = "cannon") =>
+            NewInactiveGameObject(name).AddComponent<AutomaticOffensiveEquipment>();
 
-        private BroadsideTargetChoice ChoiceOf(OffensiveEquipment equipment)
+        private BroadsideTargetChoice ChoiceOf(AutomaticOffensiveEquipment equipment)
         {
             Assert.That(_roster.TryGetChoice(equipment, out BroadsideTargetChoice choice), Is.True, "equipment should be armed");
             return choice;
@@ -47,7 +47,7 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         [Test]
         public void Register_NewEquipment_ArmsItWithNoChoiceAndRaisesOnce()
         {
-            OffensiveEquipment cannon = NewEquipment();
+            AutomaticOffensiveEquipment cannon = NewEquipment();
 
             _roster.Register(cannon);
 
@@ -68,8 +68,8 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         [Test]
         public void Register_AlreadyArmed_KeepsItsPlaceButDropsItsChoice()
         {
-            OffensiveEquipment first = NewEquipment("first");
-            OffensiveEquipment second = NewEquipment("second");
+            AutomaticOffensiveEquipment first = NewEquipment("first");
+            AutomaticOffensiveEquipment second = NewEquipment("second");
             _roster.Register(first);
             _roster.Register(second);
             _roster.FreezeAutoChoice(first, new FakeTargettable());
@@ -87,7 +87,7 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         [Test]
         public void Unregister_Armed_RemovesItAndRaises()
         {
-            OffensiveEquipment cannon = NewEquipment();
+            AutomaticOffensiveEquipment cannon = NewEquipment();
             _roster.Register(cannon);
             _changedCount = 0;
 
@@ -119,7 +119,7 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         [Test]
         public void FreezeAutoChoice_NoChoiceYet_FreezesAnAutoChoiceWithoutRaising()
         {
-            OffensiveEquipment cannon = NewEquipment();
+            AutomaticOffensiveEquipment cannon = NewEquipment();
             var target = new FakeTargettable();
             _roster.Register(cannon);
             _changedCount = 0;
@@ -135,7 +135,7 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         [Test]
         public void FreezeAutoChoice_AlreadyFrozen_KeepsTheOriginalChoice()
         {
-            OffensiveEquipment cannon = NewEquipment();
+            AutomaticOffensiveEquipment cannon = NewEquipment();
             var original = new FakeTargettable("original");
             _roster.Register(cannon);
             _roster.FreezeAutoChoice(cannon, original);
@@ -147,18 +147,18 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         }
 
         [Test]
-        public void FreezeAutoChoice_ManualChoice_IsNotOverwritten()
+        public void FreezeAutoChoice_OverrideChoice_IsNotOverwritten()
         {
-            OffensiveEquipment cannon = NewEquipment();
-            var manual = new FakeTargettable("manual");
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+            var overridden = new FakeTargettable("override");
             _roster.Register(cannon);
-            _roster.SetManualTarget(cannon, manual);
+            _roster.SetOverrideTarget(cannon, overridden);
 
             bool frozen = _roster.FreezeAutoChoice(cannon, new FakeTargettable("auto"));
 
             Assert.That(frozen, Is.False);
-            Assert.That(ChoiceOf(cannon).Source, Is.EqualTo(BroadsideChoiceSource.Manual));
-            Assert.That(ChoiceOf(cannon).Target, Is.SameAs(manual));
+            Assert.That(ChoiceOf(cannon).Source, Is.EqualTo(BroadsideChoiceSource.Override));
+            Assert.That(ChoiceOf(cannon).Target, Is.SameAs(overridden));
         }
 
         [Test]
@@ -170,7 +170,7 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         [Test]
         public void FreezeAutoChoice_NullTarget_ReturnsFalseAndLeavesNoChoice()
         {
-            OffensiveEquipment cannon = NewEquipment();
+            AutomaticOffensiveEquipment cannon = NewEquipment();
             _roster.Register(cannon);
 
             bool frozen = _roster.FreezeAutoChoice(cannon, null);
@@ -179,34 +179,34 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
             Assert.That(ChoiceOf(cannon).HasChoice, Is.False);
         }
 
-        // ---------------------------------------------------------------- Manual override
+        // ---------------------------------------------------------------- Override
 
         [Test]
-        public void SetManualTarget_OverAnAutoChoice_SetsManualAndRaises()
+        public void SetOverrideTarget_OverAnAutoChoice_SetsOverrideAndRaises()
         {
-            OffensiveEquipment cannon = NewEquipment();
-            var manual = new FakeTargettable("manual");
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+            var overridden = new FakeTargettable("override");
             _roster.Register(cannon);
             _roster.FreezeAutoChoice(cannon, new FakeTargettable("auto"));
             _changedCount = 0;
 
-            bool set = _roster.SetManualTarget(cannon, manual);
+            bool set = _roster.SetOverrideTarget(cannon, overridden);
 
             Assert.That(set, Is.True);
-            Assert.That(ChoiceOf(cannon).Source, Is.EqualTo(BroadsideChoiceSource.Manual));
-            Assert.That(ChoiceOf(cannon).Target, Is.SameAs(manual));
+            Assert.That(ChoiceOf(cannon).Source, Is.EqualTo(BroadsideChoiceSource.Override));
+            Assert.That(ChoiceOf(cannon).Target, Is.SameAs(overridden));
             Assert.That(_changedCount, Is.EqualTo(1));
         }
 
         [Test]
-        public void SetManualTarget_NotArmedOrNullTarget_ReturnsFalseWithoutRaising()
+        public void SetOverrideTarget_NotArmedOrNullTarget_ReturnsFalseWithoutRaising()
         {
-            OffensiveEquipment armed = NewEquipment("armed");
+            AutomaticOffensiveEquipment armed = NewEquipment("armed");
             _roster.Register(armed);
             _changedCount = 0;
 
-            bool notArmed = _roster.SetManualTarget(NewEquipment("idle"), new FakeTargettable());
-            bool nullTarget = _roster.SetManualTarget(armed, null);
+            bool notArmed = _roster.SetOverrideTarget(NewEquipment("idle"), new FakeTargettable());
+            bool nullTarget = _roster.SetOverrideTarget(armed, null);
 
             Assert.That(notArmed, Is.False);
             Assert.That(nullTarget, Is.False);
@@ -214,14 +214,14 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         }
 
         [Test]
-        public void ClearManualTarget_ManualChoice_ResetsToNoneAndRaises()
+        public void ClearOverrideTarget_OverrideChoice_ResetsToNoneAndRaises()
         {
-            OffensiveEquipment cannon = NewEquipment();
+            AutomaticOffensiveEquipment cannon = NewEquipment();
             _roster.Register(cannon);
-            _roster.SetManualTarget(cannon, new FakeTargettable());
+            _roster.SetOverrideTarget(cannon, new FakeTargettable());
             _changedCount = 0;
 
-            bool cleared = _roster.ClearManualTarget(cannon);
+            bool cleared = _roster.ClearOverrideTarget(cannon);
 
             Assert.That(cleared, Is.True);
             Assert.That(ChoiceOf(cannon).Source, Is.EqualTo(BroadsideChoiceSource.None));
@@ -229,15 +229,15 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         }
 
         [Test]
-        public void ClearManualTarget_AutoChoice_IsLeftAloneWithoutRaising()
+        public void ClearOverrideTarget_AutoChoice_IsLeftAloneWithoutRaising()
         {
-            OffensiveEquipment cannon = NewEquipment();
+            AutomaticOffensiveEquipment cannon = NewEquipment();
             var auto = new FakeTargettable();
             _roster.Register(cannon);
             _roster.FreezeAutoChoice(cannon, auto);
             _changedCount = 0;
 
-            bool cleared = _roster.ClearManualTarget(cannon);
+            bool cleared = _roster.ClearOverrideTarget(cannon);
 
             Assert.That(cleared, Is.False);
             Assert.That(ChoiceOf(cannon).Target, Is.SameAs(auto));
@@ -262,8 +262,8 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         [Test]
         public void CopyEntries_ExistingResults_AreReplacedBySnapshotInOrder()
         {
-            OffensiveEquipment a = NewEquipment("a");
-            OffensiveEquipment b = NewEquipment("b");
+            AutomaticOffensiveEquipment a = NewEquipment("a");
+            AutomaticOffensiveEquipment b = NewEquipment("b");
             _roster.Register(a);
             _roster.Register(b);
             var results = new List<BroadsideEntry> { new BroadsideEntry(null) };

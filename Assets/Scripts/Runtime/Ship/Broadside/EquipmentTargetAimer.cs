@@ -10,7 +10,7 @@ using UnityEngine;
 /// The plan is not republished while the broadside fires (the planner is suspended), so this never fights
 /// the firing commands over the pivot; the return to rest comes with the rebuild that closes the broadside.
 /// </summary>
-[RequireComponent(typeof(OffensiveEquipment))]
+[RequireComponent(typeof(AutomaticOffensiveEquipment))]
 public class EquipmentTargetAimer : MonoBehaviour
 {
     [Tooltip("The broadside forecast this equipment reads its target from")]
@@ -20,11 +20,11 @@ public class EquipmentTargetAimer : MonoBehaviour
     [Tooltip("Seconds to turn back to rest once the equipment leaves the broadside")]
     [SerializeField] [Min(0f)] private float _restDuration = 0.35f;
 
-    private OffensiveEquipment _equipment;
+    private AutomaticOffensiveEquipment _equipment;
     private ITargettable _aimedTarget;
     private bool _isAiming;
 
-    private void Awake() => _equipment = GetComponent<OffensiveEquipment>();
+    private void Awake() => _equipment = GetComponent<AutomaticOffensiveEquipment>();
 
     private void OnEnable()
     {

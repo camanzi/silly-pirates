@@ -149,7 +149,7 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         {
             BroadsideRosterSO roster = NewSO<BroadsideRosterSO>();
             roster.TurnOrder = NewSO<TurnOrderDataSO>();
-            roster.Register(NewInactiveGameObject("cannon").AddComponent<OffensiveEquipment>());
+            roster.Register(NewInactiveGameObject("cannon").AddComponent<AutomaticOffensiveEquipment>());
             var state = new BroadsideSimState();
             var shooters = new List<BroadsideSimShooter>();
             var map = new BroadsideIdMap();

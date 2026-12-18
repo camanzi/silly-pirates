@@ -9,10 +9,10 @@ using UnityEngine;
 /// </summary>
 public class BroadsideEntry
 {
-    public OffensiveEquipment Equipment { get; }
+    public AutomaticOffensiveEquipment Equipment { get; }
     public BroadsideTargetChoice Choice { get; internal set; }
 
-    public BroadsideEntry(OffensiveEquipment equipment, BroadsideTargetChoice choice = default)
+    public BroadsideEntry(AutomaticOffensiveEquipment equipment, BroadsideTargetChoice choice = default)
     {
         Equipment = equipment;
         Choice = choice;
@@ -20,7 +20,8 @@ public class BroadsideEntry
 }
 
 /// <summary>
-/// The offensive equipment armed to fire during the ship's next turn (the "Broadside"), in awakening order.
+/// The automatic offensive equipment armed to fire during the ship's next turn (the "Broadside"), in awakening
+/// order. Manual offensive equipment never enters it: the type only accepts <see cref="AutomaticOffensiveEquipment"/>.
 ///
 /// Direct registration, in the same shape as <see cref="ShipOccluderRegistrySO"/>: an event channel would
 /// still need a listener holding the list, and would lose the registrations made before it subscribed.
@@ -46,7 +47,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
     public IReadOnlyList<BroadsideEntry> Entries => _entries;
 
     /// <summary>
-    /// Raised when the set of armed equipment changes or a manual target is set/cleared. Not raised by the
+    /// Raised when the set of armed equipment changes or an override target is set/cleared. Not raised by the
     /// planner freezing an automatic choice, so a rebuild never triggers another rebuild.
     /// </summary>
     public event Action OnRosterChanged;
@@ -64,7 +65,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
     /// Arms the equipment with no target yet. An equipment already armed keeps its place in the firing order
     /// but loses its choice: it is re-picked by the next rebuild.
     /// </summary>
-    public void Register(OffensiveEquipment equipment)
+    public void Register(AutomaticOffensiveEquipment equipment)
     {
         if (equipment == null) return;
 
@@ -75,7 +76,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
         OnRosterChanged?.Invoke();
     }
 
-    public void Unregister(OffensiveEquipment equipment)
+    public void Unregister(AutomaticOffensiveEquipment equipment)
     {
         int index = IndexOf(equipment);
         if (index < 0) return;
@@ -84,9 +85,9 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
         OnRosterChanged?.Invoke();
     }
 
-    public bool Contains(OffensiveEquipment equipment) => IndexOf(equipment) >= 0;
+    public bool Contains(AutomaticOffensiveEquipment equipment) => IndexOf(equipment) >= 0;
 
-    public bool TryGetChoice(OffensiveEquipment equipment, out BroadsideTargetChoice choice)
+    public bool TryGetChoice(AutomaticOffensiveEquipment equipment, out BroadsideTargetChoice choice)
     {
         int index = IndexOf(equipment);
         choice = index >= 0 ? _entries[index].Choice : BroadsideTargetChoice.None;
@@ -98,7 +99,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
     /// planner's own output, not a change it must react to. False when the equipment is not armed or
     /// already has a choice (a frozen choice never changes here).
     /// </summary>
-    internal bool FreezeAutoChoice(OffensiveEquipment equipment, ITargettable target)
+    internal bool FreezeAutoChoice(AutomaticOffensiveEquipment equipment, ITargettable target)
     {
         int index = IndexOf(equipment);
         if (index < 0 || target == null || _entries[index].Choice.HasChoice) return false;
@@ -107,22 +108,24 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
         return true;
     }
 
-    /// <summary>The player overrides the target of an armed equipment (hook for the manual override).</summary>
-    public bool SetManualTarget(OffensiveEquipment equipment, ITargettable target)
+    /// <summary>
+    /// A mechanic overwrites the automatic aim of an armed equipment (hook for the override tranche).
+    /// </summary>
+    public bool SetOverrideTarget(AutomaticOffensiveEquipment equipment, ITargettable target)
     {
         int index = IndexOf(equipment);
         if (index < 0 || target == null) return false;
 
-        _entries[index].Choice = BroadsideTargetChoice.Manual(target);
+        _entries[index].Choice = BroadsideTargetChoice.Override(target);
         OnRosterChanged?.Invoke();
         return true;
     }
 
-    /// <summary>Drops a manual override: the equipment is re-picked by its character on the next rebuild.</summary>
-    public bool ClearManualTarget(OffensiveEquipment equipment)
+    /// <summary>Drops an override: the equipment is re-picked by its character on the next rebuild.</summary>
+    public bool ClearOverrideTarget(AutomaticOffensiveEquipment equipment)
     {
         int index = IndexOf(equipment);
-        if (index < 0 || _entries[index].Choice.Source != BroadsideChoiceSource.Manual) return false;
+        if (index < 0 || _entries[index].Choice.Source != BroadsideChoiceSource.Override) return false;
 
         _entries[index].Choice = BroadsideTargetChoice.None;
         OnRosterChanged?.Invoke();
@@ -139,7 +142,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
         results.AddRange(_entries);
     }
 
-    private int IndexOf(OffensiveEquipment equipment)
+    private int IndexOf(AutomaticOffensiveEquipment equipment)
     {
         if (equipment == null) return -1;
         for (int i = 0; i < _entries.Count; i++)

@@ -7,7 +7,7 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside.Simulation
 {
     /// <summary>
     /// BroadsideSimulator.Simulate against the design rules (plan 1.4 and "Regole di design"):
-    /// - a frozen choice that is alive and allowed is kept (Auto or Manual);
+    /// - a frozen choice that is alive and allowed is kept (Auto or Override);
     /// - a frozen target killed in an earlier wave → the shooter retargets by its character (Retargeted), and the
     ///   frozen choice itself is not touched;
     /// - every target of a wave is settled before damage, so overkill inside a wave is allowed;
@@ -51,7 +51,7 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside.Simulation
         // ---------------------------------------------------------------- Frozen choice
 
         [TestCase(BroadsideChoiceSource.Auto)]
-        [TestCase(BroadsideChoiceSource.Manual)]
+        [TestCase(BroadsideChoiceSource.Override)]
         public void Simulate_FrozenChoiceAliveAndAllowed_IsKept(BroadsideChoiceSource source)
         {
             _sim.AddTarget(hp: 10f);                       // what LowestHp would pick

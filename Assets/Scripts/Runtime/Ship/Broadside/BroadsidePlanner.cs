@@ -71,7 +71,7 @@ public sealed class BroadsidePlanner
     /// Firing-time safety net: the planned target is gone (the live state drifted from the forecast), so the
     /// equipment's character picks again among the living, legal targets of a fresh snapshot.
     /// </summary>
-    public bool TryRepickLive(OffensiveEquipment equipment, out ITargettable target)
+    public bool TryRepickLive(AutomaticOffensiveEquipment equipment, out ITargettable target)
     {
         target = null;
         var state = new BroadsideSimState();
