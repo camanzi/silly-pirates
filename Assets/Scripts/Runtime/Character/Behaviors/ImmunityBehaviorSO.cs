@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -13,10 +14,9 @@ public class ImmunityBehaviorSO : HealthBehaviorSO
 
     public DamageType ImmuneTo => _immuneTo;
 
-    public override DamagePayload ModifyIncomingDamage(DamagePayload payload)
-    {
-        if (payload.Type == _immuneTo)
-            payload.Amount *= Multiplier;
-        return payload;
-    }
+    private DamageRule Rule => DamageRule.Multiply(_immuneTo, Multiplier, GetInstanceID());
+
+    public override DamagePayload ModifyIncomingDamage(DamagePayload payload) => Rule.Apply(payload);
+
+    public override void AppendDamageRules(List<DamageRule> rules, HealthController owner) => rules.Add(Rule);
 }

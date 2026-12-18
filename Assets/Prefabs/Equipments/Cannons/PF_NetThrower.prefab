@@ -96,6 +96,7 @@ GameObject:
   - component: {fileID: 3396432568083378843}
   - component: {fileID: 4630259129080026963}
   - component: {fileID: 8440231721970415517}
+  - component: {fileID: 6193416129913163730}
   m_Layer: 0
   m_Name: PF_NetThrower
   m_TagString: Untagged
@@ -266,9 +267,7 @@ MonoBehaviour:
     m_Bits: 256
   _gridStateData: {fileID: 11400000, guid: 479519bed777d7e43a7d7779d0d92d2d, type: 2}
   _footprint:
-    _shape: 0
-    _count: 1
-    _direction: 0
+    _source: 0
   _selectionContext: {fileID: 11400000, guid: ee6922577520803478805042c29aac31, type: 2}
   _elementClickedChannel: {fileID: 11400000, guid: adcaff47cd319eb41a9408be863c9814, type: 2}
   _proximityChannel: {fileID: 11400000, guid: 76fe551874b2f6c4fbe1e5ec52c77090, type: 2}
@@ -290,6 +289,7 @@ MonoBehaviour:
   _equipmentType: 0
   _statsConfig: {fileID: 11400000, guid: 87e68b33db5a712449ae69b6019d2aeb, type: 2}
   _toAwakePoints: 2
+  _shipTurnRoster: {fileID: 11400000, guid: 11d7676ede6df574c83595098063ecdc, type: 2}
   _onCommandExecuted:
     m_PersistentCalls:
       m_Calls:
@@ -307,7 +307,8 @@ MonoBehaviour:
         m_CallState: 2
   _muzzleAnchor: {fileID: 3311076610313425691}
   _broadsideRoster: {fileID: 11400000, guid: b7a1c3d5e9f24a6b8c0d1e2f3a4b5c6d, type: 2}
-  _targetSelector: {fileID: 11400000, guid: c8b2d4e6f0a35b7c9d1e2f3a4b5c6d7e, type: 2}
+  _character: {fileID: 11400000, guid: 2969defb657e41d479565439184a543b, type: 2}
+  _aimPivot: {fileID: 855184569932106860}
 --- !u!114 &5683350261739841425
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -390,6 +391,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EquipmentAnimationController
   _meshHolder: {fileID: 855184569932106860}
+--- !u!114 &6193416129913163730
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7001952474703628977}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31ddbb4d54c4a9941a21e9f9d76a3c17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SillyPirates.Runtime::EquipmentTargetAimer
+  _plan: {fileID: 11400000, guid: e194487d32b726946b51df3014b907c2, type: 2}
+  _aimDuration: 0.2
+  _restDuration: 0.35
 --- !u!1001 &2074573765119093538
 PrefabInstance:
   m_ObjectHideFlags: 0

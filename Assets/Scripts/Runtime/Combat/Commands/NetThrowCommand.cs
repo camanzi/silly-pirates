@@ -13,6 +13,9 @@ public class NetThrowCommand : ICommand
     private readonly VFXController _muzzleVfx;
     private readonly VfxCueEventChannel _vfxChannel;
 
+    // Broadside only: the slow of each projectile is handed here instead of landing on impact.
+    private readonly IBroadsideImpactGate _impactGate;
+
     private readonly List<Awaitable> _flightTasks = new();
 
     private static readonly Vector3 ProjectileScale = new(0.8f, 0.8f, 1.4f);
@@ -25,8 +28,10 @@ public class NetThrowCommand : ICommand
         SlowPassiveSO slowPassiveSO,
         TrajectoryConfigsSO trajectoryConfigData,
         VFXController muzzleVfx = null,
-        VfxCueEventChannel vfxChannel = null)
+        VfxCueEventChannel vfxChannel = null,
+        IBroadsideImpactGate impactGate = null)
     {
+        _impactGate = impactGate;
         _caster = caster;
         _targets = targets;
         _projectilePrefab = projectilePrefab;
@@ -49,21 +54,28 @@ public class NetThrowCommand : ICommand
 
         _flightTasks.Clear();
 
-        for (int i = 0; i < _targets.Count; i++)
+        try
         {
-            var target = _targets[i];
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                var target = _targets[i];
 
-            await Tween.Rotation(_caster.Transform,
-                Quaternion.LookRotation(target.Transform.position - _caster.Transform.position),
-                duration: 0.2f);
+                // Already aimed by the broadside preview in the usual case: the tween then ends at once.
+                await EquipmentAim.AimAt(_caster, target.Transform.position);
 
-            _flightTasks.Add(LaunchProjectile(target));
+                _flightTasks.Add(LaunchProjectile(target, i));
 
-            if (i < _targets.Count - 1)
-                await Awaitable.WaitForSecondsAsync(0.3f);
+                if (i < _targets.Count - 1)
+                    await Awaitable.WaitForSecondsAsync(0.3f);
+            }
+
+            await ManualWaitForAll(_flightTasks);
         }
-
-        await ManualWaitForAll(_flightTasks);
+        finally
+        {
+            // A volley cut short must not leave the broadside waiting for projectiles that will never land.
+            _impactGate?.SkipRemaining();
+        }
     }
 
     private class ProjectileState
@@ -74,7 +86,7 @@ public class NetThrowCommand : ICommand
         { Projectile = p; Start = s; ControlPoint = cp; End = e; }
     }
 
-    private async Awaitable LaunchProjectile(ITargettable target)
+    private async Awaitable LaunchProjectile(ITargettable target, int shotIndex)
     {
         Transform muzzle = Muzzle;
         var projectile = GameObject.Instantiate(_projectilePrefab, muzzle.position, Quaternion.identity);
@@ -99,23 +111,30 @@ public class NetThrowCommand : ICommand
                 s.Projectile.localScale = ProjectileScale;
             });
 
-        HandleImpact(projectile, projectileComponent, target);
+        HandleImpact(projectile, projectileComponent, target, shotIndex);
     }
 
-    private void HandleImpact(GameObject projectile, Projectile projectileComponent, ITargettable target)
+    private void HandleImpact(GameObject projectile, Projectile projectileComponent, ITargettable target, int shotIndex)
+    {
+        if (_impactGate != null) _impactGate.Submit(shotIndex, () => ApplySlow(target));
+        else ApplySlow(target);
+
+        // The visual impact is immediate either way: only the effect may wait for its turn.
+        projectileComponent?.PlayImpactEffect();
+        GameObject.Destroy(projectile);
+    }
+
+    private void ApplySlow(ITargettable target)
     {
         PassiveAbilityController passiveController = null;
 
-        if (target is HostileCharacter hostile)
+        if (target is HostileCharacter hostile && hostile != null)
             passiveController = hostile.PassiveAbilityController;
-        else if (target is GridCharacter gridCharacter)
+        else if (target is GridCharacter gridCharacter && gridCharacter != null)
             passiveController = gridCharacter.PassiveAbilityController;
 
         if (passiveController != null)
             passiveController.AddPassive(Object.Instantiate(_slowPassiveSO));
-
-        projectileComponent?.PlayImpactEffect();
-        GameObject.Destroy(projectile);
     }
 
     private async Awaitable ManualWaitForAll(List<Awaitable> awaitables)

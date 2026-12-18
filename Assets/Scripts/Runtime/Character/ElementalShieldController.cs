@@ -16,7 +16,7 @@ using UnityEngine;
 /// never the character's own _baseBehaviors, which stay active and compose with these.
 /// </summary>
 [RequireComponent(typeof(HealthController))]
-public class ElementalShieldController : MonoBehaviour
+public class ElementalShieldController : MonoBehaviour, IBroadsideBreakEffectSource
 {
     [Serializable]
     private struct ElementBehaviors
@@ -48,7 +48,8 @@ public class ElementalShieldController : MonoBehaviour
     private readonly List<HealthBehaviorSO> _granted = new();
     private readonly Dictionary<DamageType, int> _hitCounts = new();
 
-    public DamageType ActiveElement { get; private set; } = DamageType.None;
+    // internal set: tests pin an element instead of relying on the random pick in Start.
+    public DamageType ActiveElement { get; internal set; } = DamageType.None;
     public int HitsToBreak => _hitsToBreak;
     public bool IsActive => _shieldHealth != null && _shieldHealth.IsAlive;
 
@@ -143,6 +144,30 @@ public class ElementalShieldController : MonoBehaviour
 
         if (_breakPassive != null && _owner != null && _owner.PassiveAbilityController != null)
             _owner.PassiveAbilityController.AddPassive(Instantiate(_breakPassive));
+    }
+
+    /// <summary>
+    /// <see cref="HandleBreak"/> as data, for the broadside simulation: the rules of every behavior granted
+    /// now are removed (by instance id, which changes on every element switch — so read it per snapshot), the
+    /// Vulnerability of each element row is appended in row order, and the owner goes to the back of the
+    /// queue when the break passive can do it. The tracker contributes no rule, so re-granting it is a no-op
+    /// here. Null when there is no owner to change. No side effects.
+    /// </summary>
+    public BroadsideBreakEffect DescribeBreak()
+    {
+        if (_owner == null || _owner.Health == null) return null;
+
+        var effect = new BroadsideBreakEffect();
+        for (int i = 0; i < _granted.Count; i++)
+            if (_granted[i] != null) effect.RemovedSourceIds.Add(_granted[i].GetInstanceID());
+
+        if (_elements != null)
+            for (int i = 0; i < _elements.Length; i++)
+                if (_elements[i].Element != DamageType.None && _elements[i].Vulnerability != null)
+                    _elements[i].Vulnerability.AppendDamageRules(effect.AddedRules, _owner.Health);
+
+        effect.SendOwnerToBack = _breakPassive != null && _breakPassive.SendsToBack && _owner.PassiveAbilityController != null;
+        return effect;
     }
 
     // Regeneration redraws the element from all four, including the one just used to break the shield:

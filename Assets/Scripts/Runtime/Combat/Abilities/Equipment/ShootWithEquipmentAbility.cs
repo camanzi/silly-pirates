@@ -32,14 +32,18 @@ public class ShootWithEquipmentAbility : AbilityBase, IMultiTargetAbility, IOffe
     public override ICommand CreateCommand(IInteractableElement caster, TargetingData? targetingData, ref object cache)
         => BuildCommand(caster, _selectionCtx.CurrentTargets);
 
-    public ICommand CreateBroadsideCommand(IInteractableElement caster, List<ITargettable> targets)
-        => BuildCommand(caster, targets);
+    public ICommand CreateBroadsideCommand(IInteractableElement caster, List<ITargettable> targets, IBroadsideImpactGate gate)
+        => BuildCommand(caster, targets, gate);
 
-    private ShootCommand BuildCommand(IInteractableElement caster, List<ITargettable> targets)
+    // Same numbers ShootCommand lands: MaxTargets projectiles of _baseDMG, element resolved on the caster.
+    public BroadsideShotProfile GetBroadsideShotProfile(IInteractableElement caster)
+        => new(MaxTargets, _baseDMG, ResolveDamageElement(caster));
+
+    private ShootCommand BuildCommand(IInteractableElement caster, List<ITargettable> targets, IBroadsideImpactGate gate = null)
     {
         return new ShootCommand(caster, targets, _projectileConfig, _cooldown,
                                 _baseDMG, _baseDMGType, trajectoryConfigData,
-                                _fireSfx, _sfxChannel, _muzzleVfx, _vfxChannel);
+                                _fireSfx, _sfxChannel, _muzzleVfx, _vfxChannel, gate);
     }
 
     public override AbilityPreviewData GetPreviewData(IInteractableElement caster, TargetingData targetingData, ref object cache)

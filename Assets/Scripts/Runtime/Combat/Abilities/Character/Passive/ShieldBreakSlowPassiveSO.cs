@@ -40,6 +40,9 @@ public class ShieldBreakSlowPassiveSO : PassiveAbilitySO, IAgilityModifier, IOnG
     internal int DurationInTurns { get => _durationInTurns; set => _durationInTurns = value; }
     internal bool IsExpired => _isExpired;
 
+    /// <summary>Whether equipping it sends the owner to the back of the turn queue (it needs the queue to do so).</summary>
+    public bool SendsToBack => _turnOrderData != null;
+
     public override void OnEquip(PassiveAbilityController controller)
     {
         _controller = controller;

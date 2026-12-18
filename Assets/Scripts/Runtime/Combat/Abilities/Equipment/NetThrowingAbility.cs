@@ -29,12 +29,16 @@ public class NetThrowingAbility : AbilityBase, IMultiTargetAbility, IOffensiveAb
     public override ICommand CreateCommand(IInteractableElement caster, TargetingData? targetingData, ref object cache)
         => BuildCommand(caster, _selectionCtx.CurrentTargets);
 
-    public ICommand CreateBroadsideCommand(IInteractableElement caster, List<ITargettable> targets)
-        => BuildCommand(caster, targets);
+    public ICommand CreateBroadsideCommand(IInteractableElement caster, List<ITargettable> targets, IBroadsideImpactGate gate)
+        => BuildCommand(caster, targets, gate);
 
-    private NetThrowCommand BuildCommand(IInteractableElement caster, List<ITargettable> targets)
+    // Damageless: the slow it applies is not simulated, the net only picks (and keeps) its targets.
+    public BroadsideShotProfile GetBroadsideShotProfile(IInteractableElement caster)
+        => new(MaxTargets, 0f, DamageType.None);
+
+    private NetThrowCommand BuildCommand(IInteractableElement caster, List<ITargettable> targets, IBroadsideImpactGate gate = null)
     {
-        return new NetThrowCommand(caster, targets, _projectilePrefab, _cooldown, _slowPassiveSO, trajectoryConfigData, _muzzleVfx, _vfxChannel);
+        return new NetThrowCommand(caster, targets, _projectilePrefab, _cooldown, _slowPassiveSO, trajectoryConfigData, _muzzleVfx, _vfxChannel, gate);
     }
 
     public override AbilityPreviewData GetPreviewData(IInteractableElement caster, TargetingData targetingData, ref object cache)

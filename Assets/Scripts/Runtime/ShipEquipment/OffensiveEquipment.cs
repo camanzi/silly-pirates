@@ -3,33 +3,54 @@ using UnityEngine;
 
 /// <summary>
 /// Ship equipment that deals with enemies. It is never fired by the crew directly: once awakened it arms
-/// itself in the <see cref="BroadsideRosterSO"/>, picking its targets with its own
-/// <see cref="BroadsideTargetSelectorSO"/>, and fires during the ship's turn together with every other armed
-/// equipment (see <see cref="ShipBroadsideController"/>).
+/// itself in the <see cref="BroadsideRosterSO"/> and fires during the ship's turn together with every other
+/// armed equipment (see <see cref="ShipBroadsideController"/>). Its target is picked by its
+/// <see cref="BroadsideCharacterSO"/> when the broadside plan is rebuilt right after it arms, and then frozen.
 /// </summary>
-public class OffensiveEquipment : ShipEquipment, IDMGTypeOwner, IAutoActivatedEquipment
+public class OffensiveEquipment : ShipEquipment, IDMGTypeOwner, IAutoActivatedEquipment, IAimable
 {
     [Header("Broadside")]
     [Tooltip("Where this equipment arms itself when awakened, to fire during the ship's turn")]
     [SerializeField] private BroadsideRosterSO _broadsideRoster;
-    [Tooltip("How this equipment picks its targets, both on awakening and when refilling at firing time")]
-    [SerializeField] private BroadsideTargetSelectorSO _targetSelector;
+    [Tooltip("The criterion this equipment aims its broadside with (and its fallback chain)")]
+    [SerializeField] private BroadsideCharacterSO _character;
+
+    [Header("Aiming")]
+    [Tooltip("The child that turns towards the target (mesh and muzzle). Leave empty to turn the whole equipment; " +
+             "a child is preferred, because the root carries the collider that defines the grid footprint.")]
+    [SerializeField] private Transform _aimPivot;
 
     private readonly List<IDMGTypeModifier> _dmgTypeModifiers = new();
-    private readonly List<ITargettable> _candidatesBuffer = new();
+
+    private Quaternion _aimOffset = Quaternion.identity;
+    private Quaternion _aimRestLocalRotation = Quaternion.identity;
+
+    public Transform AimPivot => _aimPivot != null ? _aimPivot : transform;
+    public Quaternion AimOffset => _aimOffset;
+    public Quaternion AimRestLocalRotation => _aimRestLocalRotation;
 
     public DamageType EffectiveDMGType =>
         _dmgTypeModifiers.Count > 0
             ? _dmgTypeModifiers[^1].GetDMGTypeOverride()
             : DamageType.None;
 
-    public BroadsideTargetSelectorSO TargetSelector => _targetSelector;
+    public BroadsideCharacterSO Character => _character;
 
     /// <summary>The ability the broadside fires: the equipment's default one.</summary>
     public AbilityBase BroadsideAbility => AbilityController != null ? AbilityController.DefaultAbility : null;
 
     public void AddDMGTypeModifier(IDMGTypeModifier m) => _dmgTypeModifiers.Add(m);
     public void RemoveDMGTypeModifier(IDMGTypeModifier m) => _dmgTypeModifiers.Remove(m);
+
+    protected override void Awake()
+    {
+        base.Awake();
+
+        // Captured once, while the pivot is still at rest: the aim reference is the root's forward.
+        Transform pivot = AimPivot;
+        _aimRestLocalRotation = pivot.localRotation;
+        _aimOffset = pivot == transform ? Quaternion.identity : Quaternion.Inverse(transform.rotation) * pivot.rotation;
+    }
 
     // The state machine is resolved in ShipEquipment.Awake, which always runs before this OnEnable.
     protected override void OnEnable()
@@ -54,31 +75,9 @@ public class OffensiveEquipment : ShipEquipment, IDMGTypeOwner, IAutoActivatedEq
         else if (_broadsideRoster != null) _broadsideRoster.Unregister(this);
     }
 
+    // No target here: the roster change triggers the plan rebuild, which picks and freezes it.
     private void Arm()
     {
-        if (_broadsideRoster == null) return;
-
-        var targets = new List<ITargettable>();
-        SelectTargets(targets);
-        _broadsideRoster.Register(this, targets);
-    }
-
-    /// <summary>
-    /// Fills <paramref name="results"/> with fresh targets picked by this equipment's selector among the
-    /// current legal candidates. Empty when nothing can be shot or no selector is assigned.
-    /// </summary>
-    public void SelectTargets(List<ITargettable> results)
-    {
-        results.Clear();
-        AbilityBase ability = BroadsideAbility;
-        if (_targetSelector == null || ability == null || _broadsideRoster == null) return;
-
-        BroadsideCandidateQuery.Collect(_broadsideRoster.TurnOrder, this, ability, _candidatesBuffer);
-        if (_candidatesBuffer.Count == 0) return;
-
-        var context = new BroadsideTargetingContext(this, ability,
-            BroadsideTargetingContext.ResolveTargetCount(ability), _candidatesBuffer,
-            _broadsideRoster.TurnOrder, _broadsideRoster.GridState);
-        _targetSelector.SelectTargets(context, results);
+        if (_broadsideRoster != null) _broadsideRoster.Register(this);
     }
 }

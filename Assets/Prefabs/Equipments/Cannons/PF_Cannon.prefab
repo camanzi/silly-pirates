@@ -53,6 +53,7 @@ GameObject:
   - component: {fileID: 2253224821503817962}
   - component: {fileID: 911911671155663393}
   - component: {fileID: 2371120834359594221}
+  - component: {fileID: 5345181993523275514}
   m_Layer: 0
   m_Name: PF_Cannon
   m_TagString: Untagged
@@ -245,7 +246,7 @@ MonoBehaviour:
   _equipmentType: 0
   _statsConfig: {fileID: 11400000, guid: 7bfd761a7be3ac743ba90352b1f76536, type: 2}
   _toAwakePoints: 4
-  _shipTurnRoster: {fileID: 0}
+  _shipTurnRoster: {fileID: 11400000, guid: 11d7676ede6df574c83595098063ecdc, type: 2}
   _onCommandExecuted:
     m_PersistentCalls:
       m_Calls:
@@ -261,9 +262,10 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-  _muzzleAnchor: {fileID: 0}
+  _muzzleAnchor: {fileID: 7217233269935749770}
   _broadsideRoster: {fileID: 11400000, guid: b7a1c3d5e9f24a6b8c0d1e2f3a4b5c6d, type: 2}
-  _targetSelector: {fileID: 11400000, guid: c8b2d4e6f0a35b7c9d1e2f3a4b5c6d7e, type: 2}
+  _character: {fileID: 11400000, guid: 198ed92bbf555c844b541fb35685e0bc, type: 2}
+  _aimPivot: {fileID: 8552949899614844811}
 --- !u!114 &3088319308627148957
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -361,6 +363,21 @@ MonoBehaviour:
   _basePassivesSO: []
   _passiveNotificationChannel: {fileID: 11400000, guid: f34e6cbc31ae5d74485d162d04d6fd21, type: 2}
   _nativePassiveSO: {fileID: 0}
+--- !u!114 &5345181993523275514
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6488994046265238083}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31ddbb4d54c4a9941a21e9f9d76a3c17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SillyPirates.Runtime::EquipmentTargetAimer
+  _plan: {fileID: 11400000, guid: e194487d32b726946b51df3014b907c2, type: 2}
+  _aimDuration: 0.2
+  _restDuration: 0.35
 --- !u!1 &8889186061055331128
 GameObject:
   m_ObjectHideFlags: 0

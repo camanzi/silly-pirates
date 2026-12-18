@@ -2985,6 +2985,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SillyPirates.Runtime::ShipBroadsideController
   _roster: {fileID: 11400000, guid: b7a1c3d5e9f24a6b8c0d1e2f3a4b5c6d, type: 2}
+  _plan: {fileID: 11400000, guid: e194487d32b726946b51df3014b907c2, type: 2}
   _commandQueue: {fileID: 11400000, guid: 2bb0156ed80382545b45f1646e47397c, type: 2}
   _cameraDirectorState: {fileID: 11400000, guid: f444b41fb65a05744991c01ad7516548, type: 2}
   _cameraCueChannel: {fileID: 11400000, guid: 70a4814f32d6b3743aa813657fe1df03, type: 2}
@@ -2992,6 +2993,7 @@ MonoBehaviour:
   _bowAnchor: {fileID: 4719283746501928372}
   _sternAnchor: {fileID: 4719283746501928374}
   _threatChannel: {fileID: 11400000, guid: d4b88e968a27a5c4a9f4cfd8bde49337, type: 2}
+  _driftTolerance: 0.01
 --- !u!114 &2718281828459045001
 MonoBehaviour:
   m_ObjectHideFlags: 0

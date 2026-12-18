@@ -17,6 +17,18 @@ public class HealthController : MonoBehaviour, IDamageable
     public float MaxHp => _agentData != null ? _agentData.MaxHp : _standaloneMaxHp;
     public bool IsAlive => _currentHp > 0f;
 
+    /// <summary>The live behaviors (base clones + runtime additions), in the order TakeDamage runs them.</summary>
+    public IReadOnlyList<HealthBehaviorSO> Behaviors => _behaviors;
+
+    /// <summary>
+    /// Appends the <see cref="DamageRule"/>s of every behavior, in pipeline order: fed to
+    /// <see cref="DamagePrediction.Predict"/> they reproduce what <see cref="TakeDamage"/> would do now.
+    /// </summary>
+    public void AppendDamageRules(List<DamageRule> rules)
+    {
+        for (int i = 0; i < _behaviors.Count; i++) _behaviors[i].AppendDamageRules(rules, this);
+    }
+
     public event Action<float> OnHpChanged;
     public event Action OnDeath;
     public event Action OnRevive;

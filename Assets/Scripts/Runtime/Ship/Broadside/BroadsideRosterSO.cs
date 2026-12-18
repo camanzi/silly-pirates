@@ -3,18 +3,19 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// One armed equipment waiting for the next Broadside, with the targets it picked when it awakened.
-/// The targets are re-validated (and refilled) by <see cref="ShipBroadsideController"/> at firing time.
+/// One armed equipment waiting for the next Broadside, with the target it committed to. The choice starts
+/// as <see cref="BroadsideChoiceSource.None"/> and is frozen by the first plan rebuild (see BroadsidePlanner),
+/// on the state predicted for the equipment's own wave.
 /// </summary>
 public class BroadsideEntry
 {
     public OffensiveEquipment Equipment { get; }
-    public List<ITargettable> Targets { get; }
+    public BroadsideTargetChoice Choice { get; internal set; }
 
-    public BroadsideEntry(OffensiveEquipment equipment, List<ITargettable> targets)
+    public BroadsideEntry(OffensiveEquipment equipment, BroadsideTargetChoice choice = default)
     {
         Equipment = equipment;
-        Targets = targets ?? new List<ITargettable>();
+        Choice = choice;
     }
 }
 
@@ -31,19 +32,23 @@ public class BroadsideEntry
 [CreateAssetMenu(fileName = "BroadsideRoster", menuName = "Ship/Broadside/Broadside Roster")]
 public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
 {
-    [Header("Selection context")]
-    [Tooltip("Read by the equipment to build the candidate list for its target selector")]
+    [Header("Simulation context")]
+    [Tooltip("Read by the broadside planner to list the living enemies and their turn ranks")]
     [SerializeField] private TurnOrderDataSO _turnOrder;
-    [Tooltip("Handed to the target selectors through BroadsideTargetingContext")]
+    [Tooltip("Grid occupancy, kept for criteria that will need it")]
     [SerializeField] private GridStateDataSO _gridState;
 
     private readonly List<BroadsideEntry> _entries = new();
 
-    public TurnOrderDataSO TurnOrder => _turnOrder;
+    /// <summary>Internal setter: test seam, the field is authored in the Inspector.</summary>
+    public TurnOrderDataSO TurnOrder { get => _turnOrder; internal set => _turnOrder = value; }
     public GridStateDataSO GridState => _gridState;
     public IReadOnlyList<BroadsideEntry> Entries => _entries;
 
-    /// <summary>Raised on every change, e.g. for a future HUD preview of the broadside targets.</summary>
+    /// <summary>
+    /// Raised when the set of armed equipment changes or a manual target is set/cleared. Not raised by the
+    /// planner freezing an automatic choice, so a rebuild never triggers another rebuild.
+    /// </summary>
     public event Action OnRosterChanged;
 
     // A safety net for domain reloads, not the mechanism that holds scene transitions together.
@@ -56,17 +61,16 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
     }
 
     /// <summary>
-    /// Adds the equipment, or replaces the targets of an equipment already armed (it keeps its place in the
-    /// firing order).
+    /// Arms the equipment with no target yet. An equipment already armed keeps its place in the firing order
+    /// but loses its choice: it is re-picked by the next rebuild.
     /// </summary>
-    public void Register(OffensiveEquipment equipment, List<ITargettable> targets)
+    public void Register(OffensiveEquipment equipment)
     {
         if (equipment == null) return;
 
         int index = IndexOf(equipment);
-        var entry = new BroadsideEntry(equipment, targets);
-        if (index >= 0) _entries[index] = entry;
-        else _entries.Add(entry);
+        if (index >= 0) _entries[index].Choice = BroadsideTargetChoice.None;
+        else _entries.Add(new BroadsideEntry(equipment));
 
         OnRosterChanged?.Invoke();
     }
@@ -81,6 +85,49 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
     }
 
     public bool Contains(OffensiveEquipment equipment) => IndexOf(equipment) >= 0;
+
+    public bool TryGetChoice(OffensiveEquipment equipment, out BroadsideTargetChoice choice)
+    {
+        int index = IndexOf(equipment);
+        choice = index >= 0 ? _entries[index].Choice : BroadsideTargetChoice.None;
+        return index >= 0;
+    }
+
+    /// <summary>
+    /// Freezes the target picked automatically for an equipment that had none. No event: it is the
+    /// planner's own output, not a change it must react to. False when the equipment is not armed or
+    /// already has a choice (a frozen choice never changes here).
+    /// </summary>
+    internal bool FreezeAutoChoice(OffensiveEquipment equipment, ITargettable target)
+    {
+        int index = IndexOf(equipment);
+        if (index < 0 || target == null || _entries[index].Choice.HasChoice) return false;
+
+        _entries[index].Choice = BroadsideTargetChoice.Auto(target);
+        return true;
+    }
+
+    /// <summary>The player overrides the target of an armed equipment (hook for the manual override).</summary>
+    public bool SetManualTarget(OffensiveEquipment equipment, ITargettable target)
+    {
+        int index = IndexOf(equipment);
+        if (index < 0 || target == null) return false;
+
+        _entries[index].Choice = BroadsideTargetChoice.Manual(target);
+        OnRosterChanged?.Invoke();
+        return true;
+    }
+
+    /// <summary>Drops a manual override: the equipment is re-picked by its character on the next rebuild.</summary>
+    public bool ClearManualTarget(OffensiveEquipment equipment)
+    {
+        int index = IndexOf(equipment);
+        if (index < 0 || _entries[index].Choice.Source != BroadsideChoiceSource.Manual) return false;
+
+        _entries[index].Choice = BroadsideTargetChoice.None;
+        OnRosterChanged?.Invoke();
+        return true;
+    }
 
     /// <summary>
     /// Copies the entries into <paramref name="results"/>. Firing unregisters the equipment, so whoever iterates

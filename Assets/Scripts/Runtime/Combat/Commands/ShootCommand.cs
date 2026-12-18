@@ -18,13 +18,18 @@ public class ShootCommand : ICommand
     private readonly VFXController _muzzleVfx;
     private readonly VfxCueEventChannel _vfxChannel;
 
+    // Broadside only: the damage of each projectile is handed here instead of landing on impact.
+    private readonly IBroadsideImpactGate _impactGate;
+
     private readonly List<Awaitable> _flightTasks = new();
 
     private static readonly Vector3 ProjectileScale = new(0.8f, 0.8f, 1.4f);
 
     public ShootCommand(IInteractableElement caster, List<ITargettable> targets, DamageTypeProjectileConfigSO projectileConfig, int cooldown, int baseDMG, DamageType baseDMGType, TrajectoryConfigsSO trajectoryConfigData,
-        SoundEventSO fireSfx = null, SfxCueEventChannel sfxChannel = null, VFXController muzzleVfx = null, VfxCueEventChannel vfxChannel = null)
+        SoundEventSO fireSfx = null, SfxCueEventChannel sfxChannel = null, VFXController muzzleVfx = null, VfxCueEventChannel vfxChannel = null,
+        IBroadsideImpactGate impactGate = null)
     {
+        _impactGate = impactGate;
         _caster = caster;
         _targets = targets;
         _projectileConfig = projectileConfig;
@@ -50,21 +55,28 @@ public class ShootCommand : ICommand
 
         _flightTasks.Clear();
 
-        for (int i = 0; i < _targets.Count; i++)
+        try
         {
-            var target = _targets[i];
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                var target = _targets[i];
 
-            await Tween.Rotation(_caster.Transform,
-                Quaternion.LookRotation(target.Transform.position - _caster.Transform.position),
-                duration: 0.2f);
+                // Already aimed by the broadside preview in the usual case: the tween then ends at once.
+                await EquipmentAim.AimAt(_caster, target.Transform.position);
 
-            _flightTasks.Add(LaunchProjectile(target));
+                _flightTasks.Add(LaunchProjectile(target, i));
 
-            if (i < _targets.Count - 1)
-                await Awaitable.WaitForSecondsAsync(0.3f);
+                if (i < _targets.Count - 1)
+                    await Awaitable.WaitForSecondsAsync(0.3f);
+            }
+
+            await ManualWaitForAll(_flightTasks);
         }
-
-        await ManualWaitForAll(_flightTasks);
+        finally
+        {
+            // A volley cut short must not leave the broadside waiting for projectiles that will never land.
+            _impactGate?.SkipRemaining();
+        }
     }
 
     private class ProjectileState
@@ -79,7 +91,7 @@ public class ShootCommand : ICommand
     // before the impact has to be the same one that actually lands here.
     private DamageType ResolveDMGType() => DamageTypeResolver.Resolve(_caster, _baseDMGType);
 
-    private async Awaitable LaunchProjectile(ITargettable target)
+    private async Awaitable LaunchProjectile(ITargettable target, int shotIndex)
     {
         DamageType effectiveType = ResolveDMGType();
         Transform muzzle = Muzzle;
@@ -109,14 +121,30 @@ public class ShootCommand : ICommand
                 s.Projectile.localScale = ProjectileScale;
             });
 
-        HandleImpact(projectile, projectileComponent, target);
+        HandleImpact(projectile, projectileComponent, target, shotIndex);
     }
 
-    private void HandleImpact(GameObject projectile, Projectile projectileComponent, ITargettable target)
+    private void HandleImpact(GameObject projectile, Projectile projectileComponent, ITargettable target, int shotIndex)
     {
         // Shots always land: there is no hit chance.
         if (target is IHealthOwner healthOwner)
-            healthOwner.Health.TakeDamage(new DamagePayload(_baseDMG, ResolveDMGType()));
+        {
+            var payload = new DamagePayload(_baseDMG, ResolveDMGType());
+            if (_impactGate != null)
+                _impactGate.Submit(shotIndex, () =>
+                {
+                    HealthController health = healthOwner.Health;
+                    if (health != null) health.TakeDamage(payload);
+                });
+            else
+                healthOwner.Health.TakeDamage(payload);
+        }
+        else
+        {
+            _impactGate?.Skip(shotIndex);
+        }
+
+        // The visual impact is immediate either way: only the damage may wait for its turn.
         projectileComponent?.PlayImpactEffect();
         GameObject.Destroy(projectile);
     }

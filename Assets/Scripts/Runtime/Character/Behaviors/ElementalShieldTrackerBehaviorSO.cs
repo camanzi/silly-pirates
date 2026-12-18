@@ -8,6 +8,7 @@ using UnityEngine;
 /// actually has in hand: the count is by number of hits and not by Amount, so a nullified hit weighs as
 /// much as any other and the ordering of behaviors in the damage pipeline becomes irrelevant.
 /// </summary>
+[NoDamagePrediction("Only records the hit on the shield, the damage passes through untouched")]
 [CreateAssetMenu(fileName = "ElementalShieldTrackerBehavior", menuName = "Combat/Health Behaviors/Elemental Shield Tracker")]
 public class ElementalShieldTrackerBehaviorSO : HealthBehaviorSO
 {

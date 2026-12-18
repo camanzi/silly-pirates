@@ -117,6 +117,8 @@ public class ShipTurnAgent : MonoBehaviour, ITurnAgent
     {
         this.HandleStartingTurn();
         this.EmitProximityCheck(ProximityPayload.Empty);
+        // The enemies acted since the plan was last built: refresh the forecast for the previews.
+        if (_broadside != null) _broadside.RequestRefresh();
         _ = RunTurnAsync(destroyCancellationToken, runBroadside: true);
     }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -20,10 +21,9 @@ public class AbsorptionBehaviorSO : HealthBehaviorSO
 
     public DamageType Absorbs => _absorbs;
 
-    public override DamagePayload ModifyIncomingDamage(DamagePayload payload)
-    {
-        if (payload.Type == _absorbs)
-            payload.Amount *= Multiplier;
-        return payload;
-    }
+    private DamageRule Rule => DamageRule.Multiply(_absorbs, Multiplier, GetInstanceID());
+
+    public override DamagePayload ModifyIncomingDamage(DamagePayload payload) => Rule.Apply(payload);
+
+    public override void AppendDamageRules(List<DamageRule> rules, HealthController owner) => rules.Add(Rule);
 }

@@ -8,6 +8,12 @@ public class EnemyPartController : MonoBehaviour
 
     public event Action<EnemyPartSO> OnPartBroken;
 
+    /// <summary>
+    /// Every authored binding, in Inspector order. Bindings with a null PartHealth (prefab variants that
+    /// inherit the list without the part objects) are included: callers skip them.
+    /// </summary>
+    public IReadOnlyList<PartBinding> Parts => _parts ??= new List<PartBinding>();
+
     private CharacterLifecycleAnimator _lifecycleAnimator;
     private WorldSpaceContainer[] _partUis;
 

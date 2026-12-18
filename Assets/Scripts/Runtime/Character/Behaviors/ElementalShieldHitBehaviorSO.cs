@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -25,17 +26,28 @@ public class ElementalShieldHitBehaviorSO : HealthBehaviorSO
         _shield = null;
     }
 
+    /// <summary>
+    /// What a hit of the active element is worth. Ceil and not a plain division: MaxHp / 3 * 3 stays below
+    /// MaxHp in floating point, and the hit that should break the shield would leave it alive on a sliver of HP.
+    /// Shared by the live hit and the prediction.
+    /// </summary>
+    public static float ComputeHitAmount(float maxHp, int hitsToBreak) => Mathf.Ceil(maxHp / Mathf.Max(1, hitsToBreak));
+
+    private DamageRule BuildRule(HealthController owner)
+        => DamageRule.SetAmount(_shield.ActiveElement, ComputeHitAmount(owner.MaxHp, _shield.HitsToBreak), GetInstanceID());
+
     public override DamagePayload ModifyIncomingDamage(DamagePayload payload)
     {
         if (_shield == null) return payload;
 
         _shield.RegisterHit(payload.Type);
+        return BuildRule(_controller).Apply(payload);
+    }
 
-        if (payload.Type != _shield.ActiveElement) return payload;
-
-        // Ceil and not a plain division: MaxHp / 3 * 3 stays below MaxHp in floating point, and the hit
-        // that should break the shield would leave it alive on a sliver of HP.
-        payload.Amount = Mathf.Ceil(_controller.MaxHp / Mathf.Max(1, _shield.HitsToBreak));
-        return payload;
+    // No RegisterHit here: predicting a hit must not count it.
+    public override void AppendDamageRules(List<DamageRule> rules, HealthController owner)
+    {
+        if (_shield == null) return;
+        rules.Add(BuildRule(owner != null ? owner : _controller));
     }
 }
