@@ -12,10 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e4e35d8a1d5a1442b97013381481b1f, type: 3}
   m_Name: Def_Cannon_Fire
   m_EditorClassIdentifier: SillyPirates.Runtime::EquipmentDefinitionSO
-  _equipmentType: 0
   _levels:
   - _ability: {fileID: 11400000, guid: 147837b5e015f104aae11e422168b2cf, type: 2}
-    _stats: {fileID: 11400000, guid: 7bfd761a7be3ac743ba90352b1f76536, type: 2}
     _awakeningPoints: 1
     _cooldown: 2
-    _visualPrefab: {fileID: 0}
+    _visualPrefab: {fileID: 8771778548542023774, guid: fe1b6ad049a93234798f96c32ef74940, type: 3}

@@ -3,8 +3,8 @@
 /// <see cref="ShipTurnRosterSO"/> (<see cref="ShipEquipment"/> registers and unregisters it on its own), and
 /// it is told when the ship has acted.
 ///
-/// Independent of <see cref="EquipmentType"/>: not every utility equipment takes part in the ship's turn, and
-/// nothing stops another type from doing so. The Broadside keeps its own roster (<see cref="BroadsideRosterSO"/>).
+/// Independent of the equipment's class: not every utility equipment takes part in the ship's turn, and
+/// nothing stops another kind from doing so. The Broadside keeps its own roster (<see cref="BroadsideRosterSO"/>).
 /// </summary>
 public interface IShipTurnParticipant
 {

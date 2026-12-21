@@ -81,7 +81,10 @@ public class HealthController : MonoBehaviour, IDamageable
     {
         if (instance == null || !_behaviors.Remove(instance)) return;
         instance.OnUnequip(this);
-        Destroy(instance);
+        // Destroy is not allowed outside Play (EditMode tests): there the runtime clone goes immediately.
+        // DestroyImmediate never deletes an asset here, since allowDestroyingAssets stays false.
+        if (Application.isPlaying) Destroy(instance);
+        else DestroyImmediate(instance);
     }
 
     public void Heal(float amount)

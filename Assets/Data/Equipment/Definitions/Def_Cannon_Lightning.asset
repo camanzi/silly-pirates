@@ -12,10 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e4e35d8a1d5a1442b97013381481b1f, type: 3}
   m_Name: Def_Cannon_Lightning
   m_EditorClassIdentifier: SillyPirates.Runtime::EquipmentDefinitionSO
-  _equipmentType: 0
   _levels:
   - _ability: {fileID: 11400000, guid: 67e2949a13350ee47ada446d88efe38d, type: 2}
-    _stats: {fileID: 11400000, guid: 7bfd761a7be3ac743ba90352b1f76536, type: 2}
     _awakeningPoints: 1
     _cooldown: 2
-    _visualPrefab: {fileID: 0}
+    _visualPrefab: {fileID: 8771778548542023774, guid: f651a432cd5bde44c8e09756159f5b12, type: 3}

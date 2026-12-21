@@ -11,7 +11,7 @@ public class NetThrowingAbility : AbilityBase, IMultiTargetAbility, IOffensiveAb
     [Header("Net Throwing configs")]
     [SerializeField] private int _maxTargets = 1;
     [SerializeField] private GameObject _projectilePrefab;
-    // No cooldown here: it belongs to the equipment's level (IEquipmentStats.CooldownTurns).
+    // No cooldown here: it belongs to the equipment's level (IEquipmentCooldownSource.CooldownTurns).
     [SerializeField] private SlowPassiveSO _slowPassiveSO;
 
     [Tooltip("Smoke puff emitted from the cannon muzzle on the frame of the shot.")]

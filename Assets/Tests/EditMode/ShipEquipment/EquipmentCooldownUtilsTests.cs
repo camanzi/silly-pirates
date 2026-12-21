@@ -6,7 +6,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
     /// <summary>
     /// The common closing of an equipment's action. Spec (EquipmentCooldownUtils.ConsumeAndStartCooldown): a caster
     /// that is not IAwakable is ignored; an IAwakable has every awakening point consumed and its Cooldown set to its
-    /// IEquipmentStats.CooldownTurns, or to 0 when it does not expose IEquipmentStats.
+    /// IEquipmentCooldownSource.CooldownTurns, or to 0 when it does not expose IEquipmentCooldownSource.
     /// </summary>
     public class EquipmentCooldownUtilsTests
     {
@@ -41,12 +41,10 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
             public Action<int> OnAwakeningHoverPreview { get; set; }
         }
 
-        private class FakeLeveledEquipment : FakeAwakable, IEquipmentStats
+        private class FakeLeveledEquipment : FakeAwakable, IEquipmentCooldownSource
         {
             public FakeLeveledEquipment(int cooldownTurns) => CooldownTurns = cooldownTurns;
 
-            public EquipmentType EquipmentType => EquipmentType.Offensive;
-            public EquipmentStatsSO StatsConfig => null;
             public int CooldownTurns { get; }
         }
 

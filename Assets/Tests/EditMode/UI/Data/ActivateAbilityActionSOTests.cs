@@ -85,7 +85,7 @@ namespace SillyPirates.Tests.EditMode.UI.Data
 
         private T BuildEquipment<T>(string name) where T : global::ShipEquipment =>
             ShipEquipmentRig.Build<T>(NewInactiveGameObject(name),
-                                      Track(ShipEquipmentRig.NewDefaultDefinition(EquipmentType.Offensive)));
+                                      Track(ShipEquipmentRig.NewDefaultDefinition()));
 
         [Test]
         public void CanExecute_AwakeManualOffensiveEquipment_ReturnsTrue()

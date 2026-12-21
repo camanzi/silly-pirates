@@ -37,7 +37,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
 
         private AutomaticOffensiveEquipment NewArmableEquipment(BroadsideRosterSO roster) =>
             ShipEquipmentRig.Build<AutomaticOffensiveEquipment>(NewInactiveGameObject("cannon"),
-                Track(ShipEquipmentRig.NewDefaultDefinition(EquipmentType.Offensive)),
+                Track(ShipEquipmentRig.NewDefaultDefinition()),
                 so => so.FindProperty("_broadsideRoster").objectReferenceValue = roster);
 
         // ---------------------------------------------------------------- Target selection

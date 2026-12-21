@@ -113,11 +113,10 @@ public class ShipEquipmentEditor : Editor
             && definition.TryGetLevel(equipment.StartingLevel, out EquipmentLevel level, out int resolvedLevel))
         {
             string ability = level.Ability != null ? level.Ability.name : "(none)";
-            string stats = level.Stats != null ? level.Stats.name : "(none)";
-            string visual = level.VisualPrefab != null ? level.VisualPrefab.name : "(prefab's own)";
+            string visual = DescribeVisual(equipment, level);
             EditorGUILayout.HelpBox(
-                $"Level {resolvedLevel} / {definition.MaxLevel} of '{definition.name}' ({definition.EquipmentType})\n" +
-                $"Ability: {ability}\nStats: {stats}\n" +
+                $"Level {resolvedLevel} / {definition.MaxLevel} of '{definition.name}'\n" +
+                $"Ability: {ability}\n" +
                 $"Awakening points: {level.AwakeningPoints}   Cooldown: {level.Cooldown}\nVisual: {visual}",
                 MessageType.None);
         }
@@ -129,6 +128,25 @@ public class ShipEquipmentEditor : Editor
             EquipmentLevelIssue issue = _levelIssues[i];
             string message = issue.Level > 0 ? $"Level {issue.Level}: {issue.Message}" : issue.Message;
             EditorGUILayout.HelpBox(message, issue.IsError ? MessageType.Error : MessageType.Warning);
+        }
+    }
+
+    /// <summary>What the edit-mode preview shows (the same answer the level gives when the equipment loads).</summary>
+    private static string DescribeVisual(ShipEquipment equipment, in EquipmentLevel level)
+    {
+        EquipmentVisualOutcome outcome = equipment.GetPreviewVisual(out GameObject prefab, out Transform root,
+                                                                    out int resolvedLevel);
+        switch (outcome)
+        {
+            case EquipmentVisualOutcome.Visual:
+                return $"{prefab.name} (previewed under '{root.name}')";
+            case EquipmentVisualOutcome.PlaceholderLevelMissing:
+                return $"MISSING: placeholder cube (level {equipment.StartingLevel} not in '{equipment.Definition.name}')";
+            case EquipmentVisualOutcome.PlaceholderNoVisual:
+                return $"MISSING: placeholder cube (level {resolvedLevel} has no visual)";
+            default:
+                if (level.VisualPrefab == null) return "(none)";
+                return $"{level.VisualPrefab.name} (not shown: no visual root)";
         }
     }
 

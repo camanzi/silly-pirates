@@ -12,7 +12,7 @@ namespace SillyPirates.Tests.EditMode
     /// its lifecycle by reflection in Unity's order (Awake on both, OnEnable, Start on the state machine), so
     /// AddAwakeningPoints drives the real awakening and OnActiveChanged hooks.
     ///
-    /// Every equipment reads its awakening points, stats, cooldown and type from an EquipmentDefinitionSO: build it
+    /// Every equipment reads its awakening points, ability, cooldown and visual from an EquipmentDefinitionSO: build it
     /// with <see cref="NewDefinition"/> (or <see cref="NewDefaultDefinition"/>) and hand it to <see cref="Build{T}"/>.
     /// Passing null is the deliberate "no definition" path: ShipEquipment logs an error in Awake, and the caller
     /// must expect it (<see cref="MissingDefinitionError"/>).
@@ -30,25 +30,24 @@ namespace SillyPirates.Tests.EditMode
 
         private static readonly Regex NoFloorError = new Regex("no floor found");
 
-        /// <summary>One level: no ability and no stats by default, so it keeps the authored ability.</summary>
+        /// <summary>One level: no ability by default, so it keeps the authored ability.</summary>
         internal static EquipmentLevel Level(int awakeningPoints = ToAwakePoints, int cooldown = 0,
-                                             AbilityBase ability = null, EquipmentStatsSO stats = null,
-                                             GameObject visual = null) =>
-            new EquipmentLevel(ability, stats, awakeningPoints, cooldown, visual);
+                                             AbilityBase ability = null, GameObject visual = null) =>
+            new EquipmentLevel(ability, awakeningPoints, cooldown, visual);
 
         /// <summary>
         /// A fresh definition built through its <c>Configure</c> seam. Untracked: the caller owns it and must
         /// destroy it (in a ScriptableObjectFixture, wrap it in <c>Track(...)</c>).
         /// </summary>
-        internal static EquipmentDefinitionSO NewDefinition(EquipmentType type, params EquipmentLevel[] levels)
+        internal static EquipmentDefinitionSO NewDefinition(params EquipmentLevel[] levels)
         {
             EquipmentDefinitionSO definition = ScriptableObject.CreateInstance<EquipmentDefinitionSO>();
-            definition.Configure(type, levels);
+            definition.Configure(levels);
             return definition;
         }
 
-        /// <summary>A one-level definition: <see cref="ToAwakePoints"/>, no cooldown, no stats, no ability. Untracked.</summary>
-        internal static EquipmentDefinitionSO NewDefaultDefinition(EquipmentType type) => NewDefinition(type, Level());
+        /// <summary>A one-level definition: <see cref="ToAwakePoints"/>, no cooldown, no ability. Untracked.</summary>
+        internal static EquipmentDefinitionSO NewDefaultDefinition() => NewDefinition(Level());
 
         /// <param name="definition">The equipment's definition; null only to exercise the missing-definition path.</param>
         /// <param name="configure">Extra serialized fields to set before the lifecycle runs (Apply is done here).</param>

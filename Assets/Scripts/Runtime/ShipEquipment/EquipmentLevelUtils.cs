@@ -4,6 +4,21 @@ using UnityEngine;
 
 public enum EquipmentLevelIssueSeverity { Warning, Error }
 
+/// <summary>What a level puts under an equipment's visual root (see <see cref="EquipmentLevelUtils.ResolveVisual"/>).</summary>
+public enum EquipmentVisualOutcome
+{
+    /// <summary>The resolved level's visual prefab.</summary>
+    Visual,
+    /// <summary>The requested level does not exist (the clamped level drives gameplay): placeholder.</summary>
+    PlaceholderLevelMissing,
+    /// <summary>The level exists but has no visual prefab: placeholder.</summary>
+    PlaceholderNoVisual,
+    /// <summary>No visual root, or it is the equipment's root (never cleared): nothing is swapped.</summary>
+    NoVisualRoot,
+    /// <summary>No levels at all: nothing is swapped.</summary>
+    NoLevels
+}
+
 /// <summary>One problem found by <see cref="EquipmentLevelUtils"/> validation. <see cref="Level"/> is 0 when it concerns the whole setup.</summary>
 public readonly struct EquipmentLevelIssue
 {
@@ -68,31 +83,30 @@ public static class EquipmentLevelUtils
     /// <summary>
     /// Validates every level of a definition. Appends to <paramref name="issues"/> without clearing it.
     /// </summary>
-    /// <param name="requiresAbility">False for equipment that acts without an ability (e.g. the agility booster).</param>
-    /// <param name="requiredStatsType">The stats class the equipment reads, or null when any stats of the right category do.</param>
-    public static void ValidateLevels(EquipmentType equipmentType, IReadOnlyList<EquipmentLevel> levels,
-                                      bool requiresAbility, Type requiredStatsType, List<EquipmentLevelIssue> issues)
+    /// <param name="requiredAbilityType">The ability class the equipment reads, or null when any ability does.</param>
+    public static void ValidateLevels(IReadOnlyList<EquipmentLevel> levels, Type requiredAbilityType,
+                                      List<EquipmentLevelIssue> issues)
     {
         if (levels == null || levels.Count == 0)
         {
             issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Error, 0,
-                "The definition has no levels: the equipment runs with no stats, no cooldown and 1 awakening point."));
+                "The definition has no levels: the equipment runs with no cooldown and 1 awakening point."));
             return;
         }
 
         for (int i = 0; i < levels.Count; i++)
-            ValidateLevel(levels[i], i + 1, equipmentType, requiresAbility, requiredStatsType, issues);
+            ValidateLevel(levels[i], i + 1, requiredAbilityType, issues);
     }
 
     /// <summary>Validates a single level (<paramref name="levelNumber"/> is 1-based, used in the messages).</summary>
-    public static void ValidateLevel(in EquipmentLevel level, int levelNumber, EquipmentType equipmentType,
-                                     bool requiresAbility, Type requiredStatsType, List<EquipmentLevelIssue> issues)
+    public static void ValidateLevel(in EquipmentLevel level, int levelNumber, Type requiredAbilityType,
+                                     List<EquipmentLevelIssue> issues)
     {
-        if (requiresAbility && level.Ability == null)
+        if (level.Ability == null)
             issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Error, levelNumber,
                 "No ability: the equipment keeps whatever ability its AbilityController was authored with."));
 
-        ValidateStats(level.Stats, levelNumber, equipmentType, requiredStatsType, issues);
+        ValidateAbilityType(level.Ability, levelNumber, requiredAbilityType, issues);
 
         if (level.AwakeningPoints < 1)
             issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Error, levelNumber,
@@ -102,44 +116,91 @@ public static class EquipmentLevelUtils
             issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Error, levelNumber,
                 $"Cooldown cannot be negative (is {level.Cooldown})."));
 
-        if (level.VisualPrefab != null && HasSolidColliders(level.VisualPrefab))
-            issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Warning, levelNumber,
+        if (level.VisualPrefab == null)
+            issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Error, levelNumber,
+                "No visual prefab: every level must provide its look. A placeholder cube is shown under the " +
+                "visual root instead."));
+        else if (HasSolidColliders(level.VisualPrefab))
+            issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Error, levelNumber,
                 $"Visual prefab '{level.VisualPrefab.name}' has non-trigger colliders: they would change the grid " +
                 "footprint, which must stay the same across levels (keep the collider on the equipment's root)."));
     }
 
     /// <summary>
-    /// Checks the stats against the category (<paramref name="equipmentType"/>) and, when given, the class the
-    /// equipment reads. Missing stats are only reported when a specific class is required.
+    /// What goes under <paramref name="visualRoot"/> for <paramref name="requestedLevel"/>: the level's visual
+    /// prefab, a placeholder (the requested level does not exist, or the resolved one has no visual prefab), or
+    /// nothing at all (no levels, no usable visual root). The gameplay level is always the clamped one
+    /// (<paramref name="resolvedLevel"/>, as <see cref="TryResolve"/>): only the visual reports the problem.
+    /// The same rules <see cref="ShipEquipment"/> applies when it loads; the editor preview reads them from here.
     /// </summary>
-    public static void ValidateStats(EquipmentStatsSO stats, int levelNumber, EquipmentType equipmentType,
-                                     Type requiredStatsType, List<EquipmentLevelIssue> issues)
+    /// <param name="visualPrefab">The level's prefab, only for <see cref="EquipmentVisualOutcome.Visual"/>; else null.</param>
+    /// <param name="resolvedLevel">The clamped 1-based level (0 when there are no levels).</param>
+    public static EquipmentVisualOutcome ResolveVisual(IReadOnlyList<EquipmentLevel> levels, int requestedLevel,
+                                                       Transform visualRoot, Transform equipmentRoot,
+                                                       out GameObject visualPrefab, out int resolvedLevel)
     {
-        if (stats == null)
-        {
-            if (requiredStatsType != null)
-                issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Warning, levelNumber,
-                    $"No stats: this equipment reads a {requiredStatsType.Name}, its stat bonuses will be 0."));
-            return;
-        }
+        visualPrefab = null;
+        if (!TryResolve(levels, requestedLevel, out EquipmentLevel level, out resolvedLevel))
+            return EquipmentVisualOutcome.NoLevels;
+        // The equipment's own root is never cleared: without a dedicated root nothing is swapped, not even a placeholder.
+        if (visualRoot == null || visualRoot == equipmentRoot) return EquipmentVisualOutcome.NoVisualRoot;
+        if (resolvedLevel != requestedLevel) return EquipmentVisualOutcome.PlaceholderLevelMissing;
+        if (level.VisualPrefab == null) return EquipmentVisualOutcome.PlaceholderNoVisual;
 
-        if (stats.EquipmentType != equipmentType)
-            issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Error, levelNumber,
-                $"Stats '{stats.name}' are {stats.EquipmentType} stats, but the equipment is {equipmentType}."));
-
-        if (requiredStatsType != null && !requiredStatsType.IsInstanceOfType(stats))
-            issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Error, levelNumber,
-                $"Stats '{stats.name}' are a {stats.GetType().Name}, this equipment reads a {requiredStatsType.Name}."));
+        visualPrefab = level.VisualPrefab;
+        return EquipmentVisualOutcome.Visual;
     }
 
-    /// <summary>Reports a starting level outside [1, <paramref name="levelCount"/>] (it would be clamped at load).</summary>
+    /// <summary>True for the outcomes that put a placeholder under the visual root.</summary>
+    public static bool IsPlaceholder(this EquipmentVisualOutcome outcome)
+        => outcome == EquipmentVisualOutcome.PlaceholderLevelMissing
+           || outcome == EquipmentVisualOutcome.PlaceholderNoVisual;
+
+    /// <summary>
+    /// Why a placeholder is shown, for the console (runtime and editor preview share the wording). Null for the
+    /// outcomes that are not placeholders.
+    /// </summary>
+    public static string DescribePlaceholder(EquipmentVisualOutcome outcome, int requestedLevel, int resolvedLevel,
+                                             int levelCount, string definitionName)
+    {
+        switch (outcome)
+        {
+            case EquipmentVisualOutcome.PlaceholderLevelMissing:
+                return $"level {requestedLevel} is out of range for '{definitionName}' (1-{levelCount}). Level " +
+                       $"{resolvedLevel} is used for gameplay; a placeholder cube replaces its visual.";
+            case EquipmentVisualOutcome.PlaceholderNoVisual:
+                return $"level {resolvedLevel} of '{definitionName}' has no visual prefab: a placeholder cube is " +
+                       "shown instead.";
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
+    /// Reports an ability that is not the class the equipment reads (<paramref name="requiredAbilityType"/>), for
+    /// equipment that takes its numbers from it. A missing ability is reported by <see cref="ValidateLevel"/>.
+    /// </summary>
+    public static void ValidateAbilityType(AbilityBase ability, int levelNumber, Type requiredAbilityType,
+                                           List<EquipmentLevelIssue> issues)
+    {
+        if (ability == null || requiredAbilityType == null || requiredAbilityType.IsInstanceOfType(ability)) return;
+
+        issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Error, levelNumber,
+            $"Ability '{ability.name}' is a {ability.GetType().Name}, this equipment reads a " +
+            $"{requiredAbilityType.Name}: its bonuses will be 0."));
+    }
+
+    /// <summary>
+    /// Reports a starting level outside [1, <paramref name="levelCount"/>] as an error: at load it is clamped for
+    /// gameplay and its visual becomes a placeholder.
+    /// </summary>
     public static void ValidateStartingLevel(int startingLevel, int levelCount, List<EquipmentLevelIssue> issues)
     {
         if (levelCount <= 0 || IsInRange(startingLevel, levelCount)) return;
 
-        issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Warning, 0,
+        issues.Add(new EquipmentLevelIssue(EquipmentLevelIssueSeverity.Error, 0,
             $"Starting level {startingLevel} is out of range [1, {levelCount}]: level " +
-            $"{ClampLevel(startingLevel, levelCount)} is used."));
+            $"{ClampLevel(startingLevel, levelCount)} is used for gameplay and a placeholder cube is shown as its visual."));
     }
 
     /// <summary>True when <paramref name="visual"/> (or any child, active or not) has a non-trigger collider.</summary>

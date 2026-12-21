@@ -8,7 +8,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment.Data
     /// </summary>
     public class EquipmentDefinitionSOTests : ScriptableObjectFixture
     {
-        private static EquipmentLevel LevelWithCooldown(int cooldown) => new EquipmentLevel(null, null, 1, cooldown);
+        private static EquipmentLevel LevelWithCooldown(int cooldown) => new EquipmentLevel(null, 1, cooldown);
 
         [Test]
         public void MaxLevel_NewDefinition_IsZero()
@@ -31,8 +31,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment.Data
         public void TryGetLevel_ThreeLevels_ReturnsTheClampedOneBasedEntry(int requested, int expectedLevel, int expectedCooldown)
         {
             EquipmentDefinitionSO definition = NewSO<EquipmentDefinitionSO>();
-            definition.Configure(EquipmentType.Offensive,
-                new[] { LevelWithCooldown(10), LevelWithCooldown(20), LevelWithCooldown(30) });
+            definition.Configure(new[] { LevelWithCooldown(10), LevelWithCooldown(20), LevelWithCooldown(30) });
 
             bool found = definition.TryGetLevel(requested, out EquipmentLevel level, out int resolved);
 
@@ -42,25 +41,24 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment.Data
         }
 
         [Test]
-        public void Configure_Twice_ReplacesTheLevelsAndType()
+        public void Configure_Twice_ReplacesTheLevels()
         {
             EquipmentDefinitionSO definition = NewSO<EquipmentDefinitionSO>();
-            definition.Configure(EquipmentType.Offensive, new[] { LevelWithCooldown(1), LevelWithCooldown(2) });
+            definition.Configure(new[] { LevelWithCooldown(1), LevelWithCooldown(2) });
 
-            definition.Configure(EquipmentType.Utility, new[] { LevelWithCooldown(7) });
+            definition.Configure(new[] { LevelWithCooldown(7) });
 
             Assert.That(definition.MaxLevel, Is.EqualTo(1));
             Assert.That(definition.Levels[0].Cooldown, Is.EqualTo(7));
-            Assert.That(definition.EquipmentType, Is.EqualTo(EquipmentType.Utility));
         }
 
         [Test]
         public void Configure_NullLevels_LeavesNoLevels()
         {
             EquipmentDefinitionSO definition = NewSO<EquipmentDefinitionSO>();
-            definition.Configure(EquipmentType.Offensive, new[] { LevelWithCooldown(1) });
+            definition.Configure(new[] { LevelWithCooldown(1) });
 
-            definition.Configure(EquipmentType.Offensive, null);
+            definition.Configure(null);
 
             Assert.That(definition.MaxLevel, Is.EqualTo(0));
         }

@@ -12,10 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e4e35d8a1d5a1442b97013381481b1f, type: 3}
   m_Name: Def_NetThrower
   m_EditorClassIdentifier: SillyPirates.Runtime::EquipmentDefinitionSO
-  _equipmentType: 0
   _levels:
   - _ability: {fileID: 11400000, guid: 4a26b8b2fb95b624098b57cf4847e280, type: 2}
-    _stats: {fileID: 11400000, guid: 87e68b33db5a712449ae69b6019d2aeb, type: 2}
     _awakeningPoints: 2
     _cooldown: 4
-    _visualPrefab: {fileID: 0}
+    _visualPrefab: {fileID: 8771778548542023774, guid: f1afa9379303d73498c9fb786101513b, type: 3}

@@ -7,7 +7,7 @@ public class RestoringAuraAbility : AbilityBase, IDefensiveAbility
 {
     [Header("Restoring Aura Configs")]
     [SerializeField] private int _range = 10;
-    // No cooldown here: it belongs to the equipment's level (IEquipmentStats.CooldownTurns).
+    // No cooldown here: it belongs to the equipment's level (IEquipmentCooldownSource.CooldownTurns).
     [Tooltip("Percentage of the target's max HP restored by the revive")]
     [SerializeField] [Range(0f, 100f)] private float _reviveHpPercentage = 50f;
 

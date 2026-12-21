@@ -7,13 +7,16 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
 {
     /// <summary>
     /// The agility booster and its wiring into the ShipTurnRosterSO (ShipEquipment's OnActiveChanged hook).
-    /// Spec: bonuses come from the AgilityBoosterStatsSO of its EquipmentDefinitionSO level (0 without stats or
-    /// without a definition); reaching the awakening threshold puts it in the roster; OnShipTurnEnded on an awake
+    /// Spec: bonuses come from the AgilityBoostAbility of its EquipmentDefinitionSO level, which ShipEquipment
+    /// assigns to the AbilityController in Awake (0 when the level has no ability, an ability of another class, or
+    /// there is no definition); reaching the awakening threshold puts it in the roster; OnShipTurnEnded on an awake
     /// booster spends every point and starts the cooldown of its level, at least 1 (1 without a definition, whose
     /// cooldown is 0), which takes it out of the roster; undoing the awakening takes it out too.
     ///
-    /// Rig: ShipEquipmentRig (the real component with its real EquipmentStateMachine, lifecycle by reflection).
-    /// Every booster has a Utility definition with ToAwakePoints, except the tests of the missing definition.
+    /// Rig: ShipEquipmentRig (the real component with its real EquipmentStateMachine, lifecycle by reflection),
+    /// plus an AbilityController added before the lifecycle runs, as on the real prefab — without it the level's
+    /// ability has nowhere to go and the bonuses would read 0 for the wrong reason.
+    /// Every booster has a definition with ToAwakePoints, except the tests of the missing definition.
     /// </summary>
     public class AgilityBoosterEquipmentTests : ScriptableObjectFixture
     {
@@ -24,34 +27,42 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [SetUp]
         public void SetUp() => _roster = NewSO<ShipTurnRosterSO>();
 
-        private AgilityBoosterStatsSO NewStats(int flat, float percentage)
+        private AgilityBoostAbility NewBoost(int flat, float percentage)
         {
-            AgilityBoosterStatsSO stats = NewSO<AgilityBoosterStatsSO>();
-            SerializedObject so = new SerializedObject(stats);
+            AgilityBoostAbility ability = NewSO<AgilityBoostAbility>();
+            SerializedObject so = new SerializedObject(ability);
             so.FindProperty("_flatAgilityBonus").intValue = flat;
             so.FindProperty("_percentageAgilityBonus").floatValue = percentage;
             so.ApplyModifiedPropertiesWithoutUndo();
-            return stats;
+            return ability;
         }
 
-        /// <summary>A Utility definition whose levels carry no ability, the given stats and ToAwakePoints.</summary>
-        private EquipmentDefinitionSO NewDefinition(params (AgilityBoosterStatsSO stats, int cooldown)[] levels)
+        /// <summary>A definition whose levels carry the given ability, cooldown and ToAwakePoints.</summary>
+        private EquipmentDefinitionSO NewDefinition(params (AbilityBase ability, int cooldown)[] levels)
         {
             EquipmentDefinitionSO definition = NewSO<EquipmentDefinitionSO>();
             var entries = new EquipmentLevel[levels.Length];
             for (int i = 0; i < levels.Length; i++)
-                entries[i] = new EquipmentLevel(null, levels[i].stats, ToAwakePoints, levels[i].cooldown);
-            definition.Configure(EquipmentType.Utility, entries);
+                entries[i] = new EquipmentLevel(levels[i].ability, ToAwakePoints, levels[i].cooldown);
+            definition.Configure(entries);
             return definition;
         }
 
-        /// <summary>A one-level booster with <paramref name="stats"/> and a 1-turn cooldown.</summary>
-        private AgilityBoosterEquipment NewBooster(AgilityBoosterStatsSO stats) =>
-            NewLeveledBooster(NewDefinition((stats, 1)));
+        /// <summary>A one-level booster with <paramref name="ability"/> and a 1-turn cooldown.</summary>
+        private AgilityBoosterEquipment NewBooster(AbilityBase ability) =>
+            NewLeveledBooster(NewDefinition((ability, 1)));
+
+        /// <summary>The booster's GameObject, with the AbilityController the real prefab carries.</summary>
+        private GameObject NewBoosterObject()
+        {
+            GameObject go = NewInactiveGameObject("Booster");
+            go.AddComponent<AbilityController>();
+            return go;
+        }
 
         /// <summary>Leveled booster: everything comes from <paramref name="definition"/> at <paramref name="startingLevel"/>.</summary>
         private AgilityBoosterEquipment NewLeveledBooster(EquipmentDefinitionSO definition, int startingLevel = 1) =>
-            ShipEquipmentRig.Build<AgilityBoosterEquipment>(NewInactiveGameObject("Booster"), definition, so =>
+            ShipEquipmentRig.Build<AgilityBoosterEquipment>(NewBoosterObject(), definition, so =>
             {
                 so.FindProperty("_startingLevel").intValue = startingLevel;
                 so.FindProperty("_shipTurnRoster").objectReferenceValue = _roster;
@@ -61,7 +72,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         private AgilityBoosterEquipment NewBoosterWithoutDefinition()
         {
             LogAssert.Expect(LogType.Error, ShipEquipmentRig.MissingDefinitionError);
-            return ShipEquipmentRig.Build<AgilityBoosterEquipment>(NewInactiveGameObject("Booster"), null,
+            return ShipEquipmentRig.Build<AgilityBoosterEquipment>(NewBoosterObject(), null,
                 so => so.FindProperty("_shipTurnRoster").objectReferenceValue = _roster);
         }
 
@@ -72,25 +83,35 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         // ---------------------------------------------------------------- Bonuses
 
         [Test]
-        public void GetFlatAgilityBonus_WithStats_ReturnsTheStatsValue()
+        public void GetFlatAgilityBonus_WithBoostAbility_ReturnsTheAbilityValue()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(flat: 25, percentage: 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(flat: 25, percentage: 0f));
 
             Assert.That(booster.GetFlatAgilityBonus(), Is.EqualTo(25));
         }
 
         [Test]
-        public void GetPercentageAgilityBonus_WithStats_ReturnsTheStatsValue()
+        public void GetPercentageAgilityBonus_WithBoostAbility_ReturnsTheAbilityValue()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(flat: 0, percentage: 15f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(flat: 0, percentage: 15f));
 
             Assert.That(booster.GetPercentageAgilityBonus(), Is.EqualTo(15f).Within(0.0001f));
         }
 
         [Test]
-        public void GetFlatAgilityBonus_Leveled_ReturnsTheStatsOfTheStartingLevel()
+        public void BoostAbility_WithBoostAbility_IsTheLevelAbility()
         {
-            EquipmentDefinitionSO definition = NewDefinition((NewStats(10, 0f), 2), (NewStats(30, 0f), 2));
+            AgilityBoostAbility boost = NewBoost(25, 0f);
+
+            AgilityBoosterEquipment booster = NewBooster(boost);
+
+            Assert.That(booster.BoostAbility, Is.SameAs(boost));
+        }
+
+        [Test]
+        public void GetFlatAgilityBonus_Leveled_ReturnsTheAbilityOfTheStartingLevel()
+        {
+            EquipmentDefinitionSO definition = NewDefinition((NewBoost(10, 0f), 2), (NewBoost(30, 0f), 2));
 
             AgilityBoosterEquipment booster = NewLeveledBooster(definition, startingLevel: 2);
 
@@ -98,7 +119,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         }
 
         [Test]
-        public void GetFlatAgilityBonus_WithoutStats_ReturnsZero()
+        public void GetFlatAgilityBonus_WithoutAbility_ReturnsZero()
         {
             AgilityBoosterEquipment booster = NewBooster(null);
 
@@ -106,11 +127,46 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         }
 
         [Test]
-        public void GetPercentageAgilityBonus_WithoutStats_ReturnsZero()
+        public void GetPercentageAgilityBonus_WithoutAbility_ReturnsZero()
         {
             AgilityBoosterEquipment booster = NewBooster(null);
 
             Assert.That(booster.GetPercentageAgilityBonus(), Is.EqualTo(0f).Within(0.0001f));
+        }
+
+        /// <summary>A level whose ability is of another class (validation reports it): no bonus, no throw.</summary>
+        [Test]
+        public void GetFlatAgilityBonus_AbilityOfAnotherClass_ReturnsZero()
+        {
+            AgilityBoosterEquipment booster = NewBooster(NewSO<ShootWithEquipmentAbility>());
+
+            Assert.That(booster.GetFlatAgilityBonus(), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void GetPercentageAgilityBonus_AbilityOfAnotherClass_ReturnsZero()
+        {
+            AgilityBoosterEquipment booster = NewBooster(NewSO<ShootWithEquipmentAbility>());
+
+            Assert.That(booster.GetPercentageAgilityBonus(), Is.EqualTo(0f).Within(0.0001f));
+        }
+
+        /// <summary>Validation side of the same misconfiguration: the booster declares AgilityBoostAbility.</summary>
+        [Test]
+        public void ValidateLevels_AbilityOfAnotherClass_ReportsAnErrorNamingAgilityBoostAbility()
+        {
+            GameObject go = NewBoosterObject();
+            AgilityBoosterEquipment booster = go.AddComponent<AgilityBoosterEquipment>();
+            var so = new SerializedObject(booster);
+            so.FindProperty("_definition").objectReferenceValue =
+                NewDefinition((NewSO<ShootWithEquipmentAbility>(), 1));
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var issues = new System.Collections.Generic.List<EquipmentLevelIssue>();
+
+            booster.ValidateLevels(issues);
+
+            Assert.That(issues.Exists(i => i.IsError && i.Message.Contains(nameof(AgilityBoostAbility))), Is.True,
+                        string.Join("\n", issues.ConvertAll(i => i.Message)));
         }
 
         [Test]
@@ -126,7 +182,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void Start_FreshBooster_IsNotInTheRoster()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(20, 0f));
 
             Assert.That(booster.IsAwake, Is.False);
             Assert.That(_roster.Contains(booster), Is.False);
@@ -135,7 +191,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void AddAwakeningPoints_BelowThreshold_DoesNotRegister()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(20, 0f));
 
             booster.AddAwakeningPoints(ToAwakePoints - 1);
 
@@ -145,7 +201,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void AddAwakeningPoints_ReachingThreshold_RegistersInTheRoster()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(20, 0f));
 
             booster.AddAwakeningPoints(ToAwakePoints);
 
@@ -156,7 +212,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void RemoveAwakeningPoints_UndoingTheAwakening_UnregistersFromTheRoster()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             booster.RemoveAwakeningPoints(1);
@@ -168,7 +224,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnDisable_WhileAwake_UnregistersFromTheRoster()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             Disable(booster);
@@ -179,7 +235,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnEnable_ReEnabledWhileStillAwake_RegistersAgain()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints);
             Disable(booster);
 
@@ -192,7 +248,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void AddAwakeningPoints_AfterOnDisable_DoesNotRegister()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(20, 0f));
             Disable(booster);
 
             booster.AddAwakeningPoints(ToAwakePoints);
@@ -205,7 +261,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnShipTurnEnded_Awake_StartsTheCooldownOfTheLevel()
         {
-            AgilityBoosterEquipment booster = NewLeveledBooster(NewDefinition((NewStats(20, 0f), 3)));
+            AgilityBoosterEquipment booster = NewLeveledBooster(NewDefinition((NewBoost(20, 0f), 3)));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             booster.OnShipTurnEnded();
@@ -217,7 +273,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnShipTurnEnded_StartingLevelTwo_StartsTheCooldownOfLevelTwo()
         {
-            EquipmentDefinitionSO definition = NewDefinition((NewStats(20, 0f), 2), (NewStats(20, 0f), 4));
+            EquipmentDefinitionSO definition = NewDefinition((NewBoost(20, 0f), 2), (NewBoost(20, 0f), 4));
             AgilityBoosterEquipment booster = NewLeveledBooster(definition, startingLevel: 2);
             booster.AddAwakeningPoints(ToAwakePoints);
 
@@ -230,7 +286,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnShipTurnEnded_LevelCooldownZero_CooldownIsOneTurn()
         {
-            AgilityBoosterEquipment booster = NewLeveledBooster(NewDefinition((NewStats(20, 0f), 0)));
+            AgilityBoosterEquipment booster = NewLeveledBooster(NewDefinition((NewBoost(20, 0f), 0)));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             booster.OnShipTurnEnded();
@@ -242,7 +298,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnShipTurnEnded_Awake_ConsumesEveryAwakeningPoint()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             booster.OnShipTurnEnded();
@@ -253,7 +309,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnShipTurnEnded_Awake_UnregistersFromTheRoster()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints);
 
             booster.OnShipTurnEnded();
@@ -278,7 +334,7 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void OnShipTurnEnded_NotAwake_LeavesPointsAndStateUntouched()
         {
-            AgilityBoosterEquipment booster = NewBooster(NewStats(20, 0f));
+            AgilityBoosterEquipment booster = NewBooster(NewBoost(20, 0f));
             booster.AddAwakeningPoints(ToAwakePoints - 1);
 
             booster.OnShipTurnEnded();
@@ -291,8 +347,8 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
         [Test]
         public void RosterNotifyShipTurnEnded_TwoAwakeBoosters_BothGoOnCooldownAndLeaveTheRoster()
         {
-            AgilityBoosterEquipment first = NewBooster(NewStats(20, 0f));
-            AgilityBoosterEquipment second = NewBooster(NewStats(10, 0f));
+            AgilityBoosterEquipment first = NewBooster(NewBoost(20, 0f));
+            AgilityBoosterEquipment second = NewBooster(NewBoost(10, 0f));
             first.AddAwakeningPoints(ToAwakePoints);
             second.AddAwakeningPoints(ToAwakePoints);
 

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -22,13 +21,11 @@ namespace SillyPirates.Tests.EditMode.Character
     /// Awake are run through LifecycleInvoker; Start (random element) never runs, the element is pinned with the
     /// public SetElement. The private _elements rows are written through SerializedObject.
     ///
-    /// Environment artefact, not a defect: HealthController.RemoveBehavior calls Object.Destroy, which in EditMode
-    /// only logs "Destroy may not be called from edit mode" (one error per revoked behavior). Those errors are
-    /// declared with LogAssert.Expect, and the revoked clones are tracked so TearDown destroys them.
+    /// HealthController.RemoveBehavior destroys revoked clones with DestroyImmediate outside Play, so revocation
+    /// logs nothing here; the revoked clones are still tracked as a safety net for TearDown.
     /// </summary>
     public class ElementalShieldControllerTests : ScriptableObjectFixture
     {
-        private static readonly Regex EditModeDestroy = new("Destroy may not be called from edit mode");
         private static readonly DamageType[] Elements = { DamageType.Physical, DamageType.Fire, DamageType.Ice, DamageType.Lightning };
 
         private HostileCharacter _owner;
@@ -95,15 +92,15 @@ namespace SillyPirates.Tests.EditMode.Character
             return shield;
         }
 
-        /// <summary>Tracks every behavior currently on the owner (they are about to be revoked and leaked by Destroy) and expects one error each.</summary>
+        /// <summary>
+        /// Tracks every behavior currently on the owner, which is about to be revoked. RemoveBehavior destroys them
+        /// immediately outside Play; tracking is a safety net, since TearDown skips the ones already destroyed.
+        /// </summary>
         private void ExpectRevocationOfGrantedBehaviors(int baseBehaviorCount)
         {
             IReadOnlyList<HealthBehaviorSO> behaviors = _owner.Health.Behaviors;
             for (int i = baseBehaviorCount; i < behaviors.Count; i++)
-            {
                 Track(behaviors[i]);
-                LogAssert.Expect(LogType.Error, EditModeDestroy);
-            }
         }
 
         /// <summary>Runs before the base fixture's TearDown (NUnit: derived first), so the clones still granted get destroyed.</summary>

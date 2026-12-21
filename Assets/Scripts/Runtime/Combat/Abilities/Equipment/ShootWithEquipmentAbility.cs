@@ -7,7 +7,7 @@ public class ShootWithEquipmentAbility : AbilityBase, IMultiTargetAbility, IOffe
     [Header("Cannon ability configs")]
     [SerializeField] private int _maxTargets = 1;
     [SerializeField] private DamageTypeProjectileConfigSO _projectileConfig;
-    // No cooldown here: it belongs to the equipment's level (IEquipmentStats.CooldownTurns).
+    // No cooldown here: it belongs to the equipment's level (IEquipmentCooldownSource.CooldownTurns).
     [SerializeField] private int _baseDMG;
     [SerializeField] private DamageType _baseDMGType;
 

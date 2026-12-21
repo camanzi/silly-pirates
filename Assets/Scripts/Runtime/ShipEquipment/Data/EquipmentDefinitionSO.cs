@@ -10,13 +10,9 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "Def_Equipment", menuName = "Equipment/Equipment Definition")]
 public class EquipmentDefinitionSO : ScriptableObject
 {
-    [Tooltip("The category of this equipment. The stats of every level must be of the same type.")]
-    [SerializeField] private EquipmentType _equipmentType;
-
     [Tooltip("Level 1 first. Every level must be complete: nothing is inherited from the previous one.")]
     [SerializeField] private List<EquipmentLevel> _levels = new List<EquipmentLevel>();
 
-    public EquipmentType EquipmentType => _equipmentType;
     public IReadOnlyList<EquipmentLevel> Levels => _levels;
     public int MaxLevel => _levels.Count;
 
@@ -25,9 +21,8 @@ public class EquipmentDefinitionSO : ScriptableObject
         => EquipmentLevelUtils.TryResolve(_levels, level, out data, out resolvedLevel);
 
     /// <summary>Test seam: definitions are authored in the Inspector.</summary>
-    internal void Configure(EquipmentType equipmentType, IEnumerable<EquipmentLevel> levels)
+    internal void Configure(IEnumerable<EquipmentLevel> levels)
     {
-        _equipmentType = equipmentType;
         _levels.Clear();
         if (levels != null) _levels.AddRange(levels);
     }
