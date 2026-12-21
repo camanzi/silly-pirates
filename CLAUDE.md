@@ -8,6 +8,24 @@ Before implementing any change that requires more than a single edit (anything b
 
 During planning, if there are any implementation doubts — design decisions, ambiguous requirements, trade-offs between approaches — ask the user before finalising the plan. Never make large assumptions; always have all necessary information before exiting plan mode.
 
+### Performance gate
+
+Every non-trivial change under `Assets/Scripts/Runtime/` goes through `@performance-checker` — whoever wrote
+it, the main session or a builder agent. Subagents cannot invoke other agents (they have no `Agent` tool), so
+**the main session runs the gate**; a builder only lists the runtime files it touched in its report.
+Excluded: `Assets/Editor/`, `Assets/Tests/`, and trivial edits (label, rename, comment).
+
+Order: code compiles → `@performance-checker` on the changed files (list them from `git diff --name-only HEAD`
+plus untracked `.cs`) → gate → `@qa-engineer` / tests → delivery. Every plan shown for approval includes this step.
+
+- **Any HIGH finding: stop.** Present each HIGH to the user (file:line, why, proposed fix) and ask whether to
+  fix it now or proceed as is. Do nothing else — no tests, no further edits — until the user answers.
+- **Only MEDIUM/LOW:** do not fix them; list them as follow-ups in the final report and carry on.
+
+A `Stop` hook (`.claude/hooks/perf_review_gate.py`) blocks the end of a turn once when runtime `.cs` files changed
+this session and `@performance-checker` has not run since. If the stop is legitimate (asking the user a question
+mid-implementation), say so and stop again — the second stop passes.
+
 ## Project Overview
 
 **Silly Pirates** is a tactical turn-based combat game built in Unity (URP). Characters occupy a hexagonal grid, take turns spending action points and movement points on abilities, and interact through a ScriptableObject-driven event architecture.
@@ -17,10 +35,13 @@ During planning, if there are any implementation doubts — design decisions, am
 This is a Unity project — there is no CLI build command for day-to-day development. Open the project in the Unity Editor and use the standard Play/Build workflow. The Unity MCP integration (`unity-mcp` package) allows Claude Code to interact with the running Editor directly via MCP tools.
 
 **Assemblies:** all runtime code compiles into `SillyPirates.Runtime`
-(`Assets/Scripts/Runtime/SillyPirates.Runtime.asmdef`); the two Editor scripts in `Assets/Editor/` stay in
-`Assembly-CSharp-Editor`. Consequences: a script created **outside** `Assets/Scripts/Runtime/` is no longer
-visible to the rest of the game, and a new package dependency must be added to the asmdef's `references`
-or the project will not compile.
+(`Assets/Scripts/Runtime/SillyPirates.Runtime.asmdef`); all editor tooling compiles into `SillyPirates.Editor`
+(`Assets/Editor/SillyPirates.Editor.asmdef`, Editor platform only, sees the runtime's internals through
+`InternalsVisibleTo`). Consequences: a script created **outside** `Assets/Scripts/Runtime/` is no longer
+visible to the rest of the game, an editor script created outside `Assets/Editor/` lands in the predefined
+`Assembly-CSharp-Editor` (which the tests cannot see), and a new package dependency must be added to the
+relevant asmdef's `references` or the project will not compile. Editor scripts stay in the global namespace:
+a `SillyPirates.Editor` namespace would shadow `UnityEditor.Editor`, the base class of every custom Inspector.
 
 **Python utility (sprite sheet extraction):**
 ```
@@ -100,7 +121,8 @@ Unity Test Framework 1.6.0, run from the open Editor via MCP. There is no CI.
 | Assembly | Path | Notes |
 |---|---|---|
 | `SillyPirates.Runtime` | `Assets/Scripts/Runtime/` | All game code; what the tests reference |
-| `SillyPirates.Tests.EditMode` | `Assets/Tests/EditMode/` | Editor-only, `nunit.framework.dll` + `UnityEngine.TestRunner` + `UnityEditor.TestRunner` |
+| `SillyPirates.Editor` | `Assets/Editor/` | Editor tooling; referenced by EditMode tests only, internals open to them |
+| `SillyPirates.Tests.EditMode` | `Assets/Tests/EditMode/` | Editor-only, `nunit.framework.dll` + `UnityEngine.TestRunner` + `UnityEditor.TestRunner` + `SillyPirates.Editor` |
 | `SillyPirates.Tests.PlayMode` | `Assets/Tests/PlayMode/` | Same minus `UnityEditor.TestRunner` |
 
 Both test assemblies carry `"defineConstraints": ["UNITY_INCLUDE_TESTS"]` — that is what keeps them out of
@@ -113,7 +135,10 @@ the same relative path as the class it covers — `Runtime/Grid/PathFinding/Path
 folder rather than dropping a file at the root. The one exception is `Tests/EditMode/TestSupport/`, which mirrors
 nothing because it holds shared fakes and fixtures (`ScriptableObjectFixture`, `FakeTurnAgent`,
 `TurnAgentDataBuilder`, `TestGrid`, `PathAssert`, `FakeCommand`, `AwaitableTestUtils`) — a new test starts by
-looking there before writing its own helper.
+looking there before writing its own helper. Tests of the editor tooling go under
+`Tests/EditMode/EditorTooling/`, mirroring `Assets/Editor/` (`Editor/ShipEquipment/X.cs` →
+`EditorTooling/ShipEquipment/XTests.cs`, namespace `SillyPirates.Tests.EditMode.EditorTooling.ShipEquipment`) —
+never a folder or namespace called `Editor`, which would shadow `UnityEditor.Editor` across the whole test tree.
 
 **Namespaces follow the folders**, so the Test Runner tree mirrors the layout instead of listing every fixture
 flat: `Tests/EditMode/Grid/PathFinding/` is `namespace SillyPirates.Tests.EditMode.Grid.PathFinding`. The
@@ -211,13 +236,14 @@ Project-specific agents are in `.claude/agents/` — invoke with `@<name>` in th
 
 | Agent | When to use |
 |---|---|
-| `@performance-checker` | Review code that runs in Update/LateUpdate or is called frequently — catches GC allocations, closure captures, expensive per-frame calls |
+| `@performance-checker` | **Mandatory gate** after any non-trivial runtime change, before tests (see Workflow → Performance gate) — catches GC allocations, closure captures, expensive per-frame calls; ends with `VERDICT: HIGH=n MEDIUM=n LOW=n` |
 | `@ui-builder` | Build new HUD or world-space UI elements, including from Figma — knows the UXML/USS/UxmlElement patterns and PrimeTween conventions |
 | `@system-builder` | Design and implement a new game system — enforces SO-first data, event channels, `Awaitable` async, and interface contracts |
 | `@ability-designer` | Create new combat abilities — knows the `AbilityBase` three-method contract, shape system, command pattern, and asset wiring |
 | `@sound-implementer` | Wire SFX, ambience and music into gameplay — knows `AudioDirector`, `SoundEventSO`, the three cue channels and the pooling rules. Implements sounds, never creates them |
 | `@qa-engineer` | Write and run automated tests, pin a bug with a failing test, or report coverage gaps — owns the test assemblies, the MCP run loop and the testability map |
 | `@camera-director` | Decide/tune how abilities are framed on screen — owns the camera cue system (`CameraCueType`, `CameraCueProfileSO`, `CameraDirector`), assigns cues to ability assets, extends it (FrameArea, shake, FollowProjectile) |
+| `@editor-programmer` | Build or fix editor tooling — custom Inspectors, PropertyDrawers, EditorWindows, Scene view overlays, edit-mode previews, validation, `OnValidate`/`#if UNITY_EDITOR` hooks — balancing editor responsiveness against authoring UX |
 
 ## Coding Conventions
 

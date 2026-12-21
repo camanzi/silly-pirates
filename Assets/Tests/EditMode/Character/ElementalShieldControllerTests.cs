@@ -276,5 +276,107 @@ namespace SillyPirates.Tests.EditMode.Character
 
             Assert.That(effect.SendOwnerToBack, Is.EqualTo(expected));
         }
+
+        // ---------------------------------------------------------------- Physical is never the active element
+        //
+        // Spec (IsSelectable + class doc): the active (absorbed) element is drawn only among Fire / Ice / Lightning.
+        // Physical hits are still counted, its row still grants Resistance while the shield is up, but it is never
+        // picked. The random draws run under a fixed seed with the global Random state restored afterwards, so the
+        // loops are deterministic and leak nothing into other tests; the draw counts make a regression (Physical back
+        // among 4 candidates) miss with probability (3/4)^N even without the seed.
+
+        private const int Draws = 60;
+
+        private static readonly DamageType[] SelectableElements = { DamageType.Fire, DamageType.Ice, DamageType.Lightning };
+
+        private Random.State _savedRandomState;
+
+        [SetUp]
+        public void SeedRandom()
+        {
+            _savedRandomState = Random.state;
+            Random.InitState(12345);
+        }
+
+        [TearDown]
+        public void RestoreRandom() => Random.state = _savedRandomState;
+
+        [Test]
+        public void PickDenialElement_PhysicalHasTheMostHits_ReturnsTheMostHitSelectableElement()
+        {
+            _owner = NewOwner();
+            _shield = NewShield(_owner);
+            _shield.SetElement(DamageType.Fire, silent: true);
+            for (int i = 0; i < 10; i++) _shield.RegisterHit(DamageType.Physical);
+            _shield.RegisterHit(DamageType.Ice);
+
+            DamageType picked = _shield.PickDenialElement();
+
+            Assert.That(picked, Is.EqualTo(DamageType.Ice));
+        }
+
+        [Test]
+        public void PickDenialElement_NoHits_ReturnsOnlyNonActiveSelectableElements()
+        {
+            _owner = NewOwner();
+            _shield = NewShield(_owner);
+            _shield.SetElement(DamageType.Fire, silent: true);
+            var picks = new HashSet<DamageType>();
+
+            for (int i = 0; i < Draws; i++) picks.Add(_shield.PickDenialElement());
+
+            Assert.That(picks, Is.SubsetOf(new[] { DamageType.Ice, DamageType.Lightning }));
+        }
+
+        [Test]
+        public void Start_RepeatedDraws_NeverPickPhysical()
+        {
+            _owner = NewOwner();
+            _shield = NewShield(_owner);
+            var picks = new HashSet<DamageType>();
+
+            for (int i = 0; i < Draws; i++)
+            {
+                LifecycleInvoker.Invoke(_shield, typeof(ElementalShieldController), "Start");
+                picks.Add(_shield.ActiveElement);
+            }
+
+            Assert.That(picks, Is.SubsetOf(SelectableElements));
+        }
+
+        [Test]
+        public void HandleRestore_ShieldRevivedRepeatedly_NeverPicksPhysical()
+        {
+            _owner = NewOwner();
+            _shield = NewShield(_owner);
+            _shield.SetElement(DamageType.Fire, silent: true);
+            HealthController shieldHealth = _shield.GetComponent<HealthController>();
+            var picks = new HashSet<DamageType>();
+
+            for (int i = 0; i < Draws; i++)
+            {
+                BreakForReal();
+                shieldHealth.Revive(30f); // OnRevive -> HandleRestore -> SetElement(PickRandomElement())
+                picks.Add(_shield.ActiveElement);
+            }
+
+            Assert.That(picks, Is.SubsetOf(SelectableElements));
+        }
+
+        [Test]
+        public void SetElement_NonPhysicalElement_GrantsPhysicalResistanceToTheOwner(
+            [Values(DamageType.Fire, DamageType.Ice, DamageType.Lightning)] DamageType active)
+        {
+            _owner = NewOwner();
+            _shield = NewShield(_owner);
+
+            _shield.SetElement(active, silent: true);
+
+            // ResistanceBehaviorSO: Multiply(element, 0.5). Shape renders the multiplier with "R" formatting.
+            List<DamageRule> rules = OwnerRules();
+            var shapes = new List<string>();
+            foreach (DamageRule rule in rules) shapes.Add(Shape(new List<DamageRule> { rule }));
+            Assert.That(shapes, Has.Member("Multiply Physical 0.5"));
+        }
     }
 }

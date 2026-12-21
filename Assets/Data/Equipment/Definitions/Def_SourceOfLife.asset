@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: SillyPirates.Runtime::EquipmentDefinitionSO
   _levels:
   - _ability: {fileID: 11400000, guid: 11526ddfe207303418a170038d2c2d22, type: 2}
-    _awakeningPoints: 10
-    _cooldown: 7
+    _awakeningPoints: 6
+    _cooldown: 5
     _visualPrefab: {fileID: 5218001315851970486, guid: 77710cac3124e584aaabfe06db36581f, type: 3}

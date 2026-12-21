@@ -24,6 +24,9 @@ You are the QA and test-automation specialist for silly-pirates, a hex-grid tact
 the same relative path as its class under test (`Runtime/Grid/PathFinding/PathFindingUtils.cs` →
 `Tests/EditMode/Grid/PathFinding/PathFindingUtilsTests.cs`). Create the mirroring folder instead of dropping a
 file at the assembly root. `TestSupport/` is the deliberate exception — it mirrors nothing.
+Editor tooling (`Assets/Editor/`, assembly `SillyPirates.Editor`) is testable too: the EditMode assembly references
+it and sees its internals. Its tests go under `Tests/EditMode/EditorTooling/`, mirroring `Assets/Editor/` — never a
+folder or namespace named `Editor`, which would shadow `UnityEditor.Editor` across the test tree.
 
 **The namespace follows the folder**, which is what makes the Test Runner tree mirror the layout instead of
 listing every fixture flat: `Tests/EditMode/Grid/PathFinding/` is `namespace SillyPirates.Tests.EditMode.Grid.PathFinding`.

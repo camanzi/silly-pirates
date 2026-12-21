@@ -58,7 +58,7 @@ Silly Pirates is **cartoonish and goofy**, never gritty/realistic — the protot
 - No collision modules, no physics, no trails/sub-emitters on high-frequency effects (anything fired on every basic attack) — these are the expensive modules and prototypes almost never need them to read correctly.
 - Simple unlit/additive particle material (reuse what's already in the project — see below); avoid stacking multiple overlapping transparent particle systems for one effect.
 - Lifetime stays tight — trust `VFXController`'s auto-cleanup, don't fight it with infinite/looping systems that skip `Release()`.
-- If you end up writing a custom MonoBehaviour (rare — prefer configuring `ParticleSystem` modules over scripting), it must have zero per-frame allocations; hand it to `@performance-checker` for review before considering the task done.
+- If you end up writing a custom MonoBehaviour (rare — prefer configuring `ParticleSystem` modules over scripting), it must have zero per-frame allocations, and you must list it under the runtime files you touched in your report: you cannot call `@performance-checker` yourself, the main session runs it as the performance gate before the task counts as done.
 
 ## Asset conventions
 

@@ -15,5 +15,13 @@ MonoBehaviour:
   _levels:
   - _ability: {fileID: 11400000, guid: 8200982c162e8c24fb29dabe3c377060, type: 2}
     _awakeningPoints: 1
-    _cooldown: 2
+    _cooldown: 0
     _visualPrefab: {fileID: 8771778548542023774, guid: ab1f657dc5ec88249a7f7efbb020e1ae, type: 3}
+  - _ability: {fileID: 11400000, guid: 7065917825d2c504baae78c3ae9a5744, type: 2}
+    _awakeningPoints: 2
+    _cooldown: 0
+    _visualPrefab: {fileID: 8771778548542023774, guid: 4d6d57197f1a7da4d9b2506667ca149f, type: 3}
+  - _ability: {fileID: 11400000, guid: 25a6c9015125db24dbf923ff5c9b9175, type: 2}
+    _awakeningPoints: 3
+    _cooldown: 0
+    _visualPrefab: {fileID: 8771778548542023774, guid: 0363e3080fa60cb4e9138e93c5d91bb1, type: 3}

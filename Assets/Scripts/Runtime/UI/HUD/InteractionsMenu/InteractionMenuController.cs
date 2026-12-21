@@ -25,6 +25,7 @@ public class InteractionMenuController : WorldSpaceContainer
     private VisualElement _statusContainer;
     private EquipmentStatusElement _statusElement;
     private Tween _statusVisibilityTween;
+    private float _appliedStatusScale = -1f;
 
     // Two local gates ANDed into the base class's element-state slot: the intro and the ship's turn.
     // Kept apart so neither can reopen what the other closed.
@@ -214,10 +215,15 @@ public class InteractionMenuController : WorldSpaceContainer
         if (MainCamera == null || _statusContainer == null || _statusContainer.panel == null) return;
         if (_statusContainer.style.display == DisplayStyle.None) return;
 
-        Vector2 panelPos = RuntimePanelUtils.CameraTransformWorldToPanel(
-            _statusContainer.panel, transform.position + _positionOffset, MainCamera);
+        Vector3 worldPos = transform.position + _positionOffset;
+        Vector2 panelPos = RuntimePanelUtils.CameraTransformWorldToPanel(_statusContainer.panel, worldPos, MainCamera);
         _statusContainer.style.left = panelPos.x;
         _statusContainer.style.top = panelPos.y;
+
+        // Computed here rather than reusing the base value: the status ring stays visible while the radial
+        // Container is at display:None, when the base class skips its update.
+        if (ScalesWithCamera)
+            ApplyUniformScale(_statusContainer, ComputeCameraScale(_statusContainer.panel, worldPos, panelPos), ref _appliedStatusScale);
     }
 
     protected override void ShowUI()

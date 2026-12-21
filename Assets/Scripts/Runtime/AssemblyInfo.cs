@@ -6,6 +6,6 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("SillyPirates.Tests.EditMode")]
 [assembly: InternalsVisibleTo("SillyPirates.Tests.PlayMode")]
 
-// The editor tooling (Assets/Editor, predefined Assembly-CSharp-Editor) reads editor-only seams that are not part
+// The editor tooling (Assets/Editor, assembly SillyPirates.Editor) reads editor-only seams that are not part
 // of the game's API, e.g. ShipEquipment.GetPreviewVisual used by the edit-mode level visual preview.
-[assembly: InternalsVisibleTo("Assembly-CSharp-Editor")]
+[assembly: InternalsVisibleTo("SillyPirates.Editor")]

@@ -12,8 +12,8 @@
 }
 
 .interaction-button {
-    width: 87.5px;
-    height: 87.5px;
+    width: 75px;
+    height: 75px;
     background-color: rgba(0, 0, 0, 0.6);
     border-radius: 50%;
     justify-content: center;

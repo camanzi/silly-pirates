@@ -6,11 +6,14 @@ using UnityEngine;
 /// The heart of the elemental shield. It lives on the part (PF_ElementalShield) and rewrites at runtime
 /// the resistances of the character wearing it.
 ///
-/// Shield up: the owner is resistant to all four elements except the selected one, which instead HEALS it
+/// Shield up: the owner is resistant to every element row except the selected one, which instead HEALS it
 /// for the damage dealt — the drawn element is the one to avoid on the body, but it also remains the only
 /// one that breaks the shield part (see <see cref="ElementalShieldHitBehaviorSO"/>), so it has to be
-/// unloaded there and never on the body. Shield broken: the owner loses everything and becomes vulnerable
-/// to all four, until the part's PartRegenBehaviorSO puts it back up.
+/// unloaded there and never on the body. The selected element is only ever drawn among the non-Physical
+/// rows (Fire, Ice, Lightning, see <see cref="IsSelectable"/>): Physical keeps its row, so it is always
+/// resisted while the shield is up and becomes a vulnerability when it breaks, but it is never the one
+/// absorbed. Shield broken: the owner loses everything and becomes vulnerable to every element row,
+/// Physical included, until the part's PartRegenBehaviorSO puts it back up.
 ///
 /// Every behavior granted to the owner is tracked in <see cref="_granted"/>: revocation touches only those,
 /// never the character's own _baseBehaviors, which stay active and compose with these.
@@ -82,9 +85,11 @@ public class ElementalShieldController : MonoBehaviour, IBroadsideBreakEffectSou
     }
 
     /// <summary>
-    /// Of the three elements other than the active one, the one the player has used the most: switching to
-    /// it turns the cannon they already have in hand into the tool that heals the enemy instead of hurting
-    /// it, denying their plan. Ties are broken at random.
+    /// Of the selectable elements (see <see cref="IsSelectable"/>) other than the active one, the one the
+    /// player has used the most: switching to it turns the cannon they already have in hand into the tool
+    /// that heals the enemy instead of hurting it, denying their plan. Physical hits are still counted by
+    /// <see cref="RegisterHit"/> but never chosen. Ties are broken at random; with no candidate the active
+    /// element is kept.
     /// </summary>
     public DamageType PickDenialElement()
     {
@@ -94,7 +99,7 @@ public class ElementalShieldController : MonoBehaviour, IBroadsideBreakEffectSou
         for (int i = 0; i < _elements.Length; i++)
         {
             DamageType element = _elements[i].Element;
-            if (element == DamageType.None || element == ActiveElement) continue;
+            if (!IsSelectable(element) || element == ActiveElement) continue;
 
             _hitCounts.TryGetValue(element, out int count);
             if (count > best)
@@ -112,7 +117,11 @@ public class ElementalShieldController : MonoBehaviour, IBroadsideBreakEffectSou
         return candidates.Count == 0 ? ActiveElement : candidates[UnityEngine.Random.Range(0, candidates.Count)];
     }
 
-    /// <summary>Makes the owner resistant to all four elements except <paramref name="element"/>, which heals it instead.</summary>
+    /// <summary>
+    /// Makes the owner resistant to every element row except <paramref name="element"/>, which heals it
+    /// instead. Not guarded: the game only reaches it through <see cref="PickRandomElement"/> and
+    /// <see cref="PickDenialElement"/>, which never return Physical; tests may still pin any element.
+    /// </summary>
     public void SetElement(DamageType element, bool silent = false)
     {
         RevokeAll();
@@ -170,9 +179,9 @@ public class ElementalShieldController : MonoBehaviour, IBroadsideBreakEffectSou
         return effect;
     }
 
-    // Regeneration redraws the element from all four, including the one just used to break the shield:
-    // under the new rule drawing it again is no gift, it is the best trap there is, because the cannon the
-    // player has just used to punch through the part would go back to healing the body.
+    // Regeneration redraws the element from every selectable one (Physical excluded), including the one just
+    // used to break the shield: under the new rule drawing it again is no gift, it is the best trap there is,
+    // because the cannon the player has just used to punch through the part would go back to healing the body.
     private void HandleRestore() => SetElement(PickRandomElement());
 
     private DamageType PickRandomElement()
@@ -181,12 +190,19 @@ public class ElementalShieldController : MonoBehaviour, IBroadsideBreakEffectSou
         for (int i = 0; i < _elements.Length; i++)
         {
             DamageType element = _elements[i].Element;
-            if (element != DamageType.None) candidates.Add(element);
+            if (IsSelectable(element)) candidates.Add(element);
         }
 
         if (candidates.Count == 0) return DamageType.None;
         return candidates[UnityEngine.Random.Range(0, candidates.Count)];
     }
+
+    /// <summary>
+    /// Whether <paramref name="element"/> can become the active (absorbed) element. Physical is never
+    /// selectable: its row still grants Resistance while the shield is up and Vulnerability when it breaks.
+    /// </summary>
+    private static bool IsSelectable(DamageType element)
+        => element != DamageType.None && element != DamageType.Physical;
 
     private void Grant(HealthBehaviorSO template)
     {

@@ -11,6 +11,8 @@ public class ShipEquipmentEditor : Editor
 {
     private const float PanelWidth = 200f;
     private const float PanelHeight = 46f;
+    // Gap between the anchor and the panel's bottom edge, enough to clear the move tool's X arrow.
+    private const float PanelLift = 40f;
     private const float MiniMapHeight = 170f;
     private const float RotationStep = 60f;
 
@@ -304,7 +306,8 @@ public class ShipEquipmentEditor : Editor
 
         Handles.BeginGUI();
         Vector2 guiPoint = HandleUtility.WorldToGUIPoint(anchorCentre);
-        var box = new Rect(guiPoint.x + 24f, guiPoint.y - PanelHeight * 0.5f, PanelWidth, PanelHeight);
+        // Up and to the right of the anchor: level with it, the panel sat on the move tool's red (X) arrow.
+        var box = new Rect(guiPoint.x + 24f, guiPoint.y - PanelHeight - PanelLift, PanelWidth, PanelHeight);
         GUI.Box(box, GUIContent.none, EditorStyles.helpBox);
 
         var label = new Rect(box.x + 4f, box.y + 3f, box.width - 8f, 16f);

@@ -105,8 +105,8 @@ MonoBehaviour:
   Radius: 10
   Orbits:
     Top:
-      Radius: 10
-      Height: 10
+      Radius: 12.5
+      Height: 15
     Center:
       Radius: 6
       Height: 3

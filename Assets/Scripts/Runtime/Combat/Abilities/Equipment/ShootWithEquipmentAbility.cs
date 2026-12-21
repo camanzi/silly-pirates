@@ -2,12 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "Shoot With Equipment Ability", menuName = "Abilities/Equipment/Shoot With Equipment Ability")]
-public class ShootWithEquipmentAbility : AbilityBase, IMultiTargetAbility, IOffensiveAbility, IBroadsideAbility
+public class ShootWithEquipmentAbility : AbilityBase, IOffensiveAbility, IBroadsideAbility
 {
     [Header("Cannon ability configs")]
-    [SerializeField] private int _maxTargets = 1;
+    [Tooltip("How many shots the equipment fires at its single target, each dealing Base DMG.")]
+    [SerializeField, Min(1)] private int _numberOfProjectiles = 1;
     [SerializeField] private DamageTypeProjectileConfigSO _projectileConfig;
     // No cooldown here: it belongs to the equipment's level (IEquipmentCooldownSource.CooldownTurns).
+    [Tooltip("Damage of EACH projectile, not of the whole volley: total = Base DMG × Number Of Projectiles.")]
     [SerializeField] private int _baseDMG;
     [SerializeField] private DamageType _baseDMGType;
 
@@ -17,11 +19,12 @@ public class ShootWithEquipmentAbility : AbilityBase, IMultiTargetAbility, IOffe
     [Tooltip("Smoke puff emitted from the cannon muzzle on the frame of the shot.")]
     [SerializeField] private VFXController _muzzleVfx;
 
-    public int MaxTargets => _maxTargets;
+    public int NumberOfProjectiles => _numberOfProjectiles;
 
     public override bool CanExecute(IInteractableElement caster, TargetingData? targetingData, ref object cache)
     {
-        return _selectionCtx.CurrentTargets.Count == MaxTargets;
+        // The ability always has exactly one target.
+        return _selectionCtx.CurrentTargets.Count == 1;
     }
 
     public override bool IsValidTarget(IInteractableElement caster, TargetingData? targetingData, ref object cache)
@@ -29,15 +32,22 @@ public class ShootWithEquipmentAbility : AbilityBase, IMultiTargetAbility, IOffe
         return targetingData?.selectedTarget is IHealthOwner ho && ho.Health != null && ho.Health.IsAlive;
     }
 
+    // ShootCommand fires one projectile per list entry: repeat the single target once per projectile.
     public override ICommand CreateCommand(IInteractableElement caster, TargetingData? targetingData, ref object cache)
-        => BuildCommand(caster, _selectionCtx.CurrentTargets);
+    {
+        ITargettable target = _selectionCtx.CurrentTargets[0];
+        var targets = new List<ITargettable>(_numberOfProjectiles);
+        for (int i = 0; i < _numberOfProjectiles; i++)
+            targets.Add(target);
+        return BuildCommand(caster, targets);
+    }
 
     public ICommand CreateBroadsideCommand(IInteractableElement caster, List<ITargettable> targets, IBroadsideImpactGate gate)
         => BuildCommand(caster, targets, gate);
 
-    // Same numbers ShootCommand lands: MaxTargets projectiles of _baseDMG, element resolved on the caster.
+    // Same numbers ShootCommand lands: NumberOfProjectiles projectiles of _baseDMG, element resolved on the caster.
     public BroadsideShotProfile GetBroadsideShotProfile(IInteractableElement caster)
-        => new(MaxTargets, _baseDMG, ResolveDamageElement(caster));
+        => new(NumberOfProjectiles, _baseDMG, ResolveDamageElement(caster));
 
     private ShootCommand BuildCommand(IInteractableElement caster, List<ITargettable> targets, IBroadsideImpactGate gate = null)
     {

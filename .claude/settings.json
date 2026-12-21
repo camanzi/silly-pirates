@@ -2,5 +2,42 @@
   "enabledPlugins": {
     "agent-skills@addy-agent-skills": true,
     "figma@claude-plugins-official": true
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/perf_review_gate.py\" baseline",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "performance-checker",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/perf_review_gate.py\" reviewed",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/perf_review_gate.py\" stop",
+            "timeout": 30,
+            "statusMessage": "Performance gate check"
+          }
+        ]
+      }
+    ]
   }
 }

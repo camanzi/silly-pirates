@@ -1,7 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Changes the element of the caster's elemental shield, picking the one the player has used least.
+/// Changes the element of the caster's elemental shield, picking the one the player has used most
+/// (Physical excluded, see <see cref="ElementalShieldController.PickDenialElement"/>).
 /// Gated on the part through <see cref="EnemyAbilityBase"/>'s _requiredPart: with the shield broken the
 /// ability drops out of the candidate set automatically.
 /// </summary>
