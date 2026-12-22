@@ -10,6 +10,13 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "EnemyPart", menuName = "Combat/AI/Enemy Part")]
 public class EnemyPartSO : ScriptableObject
 {
+    [Header("Presentation")]
+    [Tooltip("Shown where the UI has to say \"this part\" in one picture, e.g. at the centre of an automatic equipment aiming at it. " +
+             "The part's own SpriteRenderer cannot be used: its sprite is driven by the DirectionalSpriteController")]
+    [SerializeField] private Sprite _icon;
+
+    public Sprite Icon { get => _icon; internal set => _icon = value; }
+
     [Header("Broadside value")]
     [Tooltip("What the player gains by breaking this part (before modifiers)")]
     [SerializeField] private float _baseUtility;

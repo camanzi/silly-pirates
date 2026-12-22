@@ -128,5 +128,107 @@ namespace SillyPirates.Tests.EditMode.UI.Data
 
             Assert.That(preview, Is.EqualTo(3));
         }
+
+        // ---------------------------------------------------------------- Interaction range gate
+        // Spec (InteractionActionSO.IsReachableBy + its tooltip): with _requiresInteractionRange on (the default),
+        // CanExecute also needs the acting crew member within its interaction range; out of range the action is
+        // still shown (CanShow ignores the range) but disabled. With the flag off the range is never checked.
+        // The grid cases run on a real OffensiveEquipment (ShipEquipmentRig, no Tilemap) and a GridCharacter at
+        // the origin; the equipment sits at (x,0), exactly x hexes away.
+
+        private static void SetRequiresRange(AwakeActionSO action, bool value)
+        {
+            var so = new UnityEditor.SerializedObject(action);
+            UnityEditor.SerializedProperty prop = so.FindProperty("_requiresInteractionRange");
+            Assert.That(prop, Is.Not.Null, "_requiresInteractionRange not found: was it renamed?");
+            prop.boolValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private OffensiveEquipment NewDormantEquipmentAt(int x)
+        {
+            GridStateDataSO gridState = NewSO<GridStateDataSO>();
+            OffensiveEquipment equipment = ShipEquipmentRig.Build<OffensiveEquipment>(NewInactiveGameObject("equipment"),
+                Track(ShipEquipmentRig.NewDefaultDefinition()),
+                so => so.FindProperty("_gridStateData").objectReferenceValue = gridState);
+            equipment.gridPosition = new Vector3Int(x, 0, 0);
+            Assert.That(equipment.IsAwake || equipment.IsOnCooldown, Is.False, "Precondition: dormant equipment");
+            return equipment;
+        }
+
+        private GridCharacter NewCrewAtOrigin(int interactionRange)
+        {
+            TurnAgentDataSO data = NewSO<TurnAgentDataSO>();
+            var dataSo = new UnityEditor.SerializedObject(data);
+            dataSo.FindProperty("_interactionRange").intValue = interactionRange;
+            dataSo.ApplyModifiedPropertiesWithoutUndo();
+
+            GridCharacter agent = NewInactiveGameObject("crew").AddComponent<GridCharacter>();
+            var agentSo = new UnityEditor.SerializedObject(agent);
+            agentSo.FindProperty("_agentData").objectReferenceValue = data;
+            agentSo.ApplyModifiedPropertiesWithoutUndo();
+            return agent;
+        }
+
+        [Test]
+        public void RequiresInteractionRange_NewAction_IsOnByDefault()
+        {
+            Assert.That(_action.RequiresInteractionRange, Is.True);
+        }
+
+        [Test]
+        public void CanExecute_RangeRequiredAndCrewOutOfRange_ReturnsFalse()
+        {
+            OffensiveEquipment equipment = NewDormantEquipmentAt(x: 3);
+            GridCharacter crew = NewCrewAtOrigin(interactionRange: 1);
+
+            Assert.That(_action.CanExecute(equipment, crew), Is.False);
+        }
+
+        [Test]
+        public void CanShow_RangeRequiredAndCrewOutOfRange_StaysTrue()
+        {
+            OffensiveEquipment equipment = NewDormantEquipmentAt(x: 3);
+            GridCharacter crew = NewCrewAtOrigin(interactionRange: 1);
+
+            Assert.That(_action.CanShow(equipment, crew), Is.True);
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]   // boundary: exactly at the interaction range
+        public void CanExecute_RangeRequiredAndCrewInRange_ReturnsTrue(int x)
+        {
+            OffensiveEquipment equipment = NewDormantEquipmentAt(x);
+            GridCharacter crew = NewCrewAtOrigin(interactionRange: 1);
+
+            Assert.That(_action.CanExecute(equipment, crew), Is.True);
+        }
+
+        [Test]
+        public void CanExecute_RangeRequiredAndAgentNotOnTheGrid_ReturnsFalse()
+        {
+            FakeAwakable target = new FakeAwakable { MaxAwakeningPoints = 5 };
+
+            Assert.That(_action.CanExecute(target, new FakeTurnAgent()), Is.False);
+        }
+
+        [Test]
+        public void CanExecute_RangeNotRequiredAndCrewOutOfRange_ReturnsTrue()
+        {
+            SetRequiresRange(_action, false);
+            OffensiveEquipment equipment = NewDormantEquipmentAt(x: 3);
+            GridCharacter crew = NewCrewAtOrigin(interactionRange: 1);
+
+            Assert.That(_action.CanExecute(equipment, crew), Is.True);
+        }
+
+        [Test]
+        public void CanExecute_RangeNotRequiredAndAgentNotOnTheGrid_ReturnsTrue()
+        {
+            SetRequiresRange(_action, false);
+            FakeAwakable target = new FakeAwakable { MaxAwakeningPoints = 5 };
+
+            Assert.That(_action.CanExecute(target, new FakeTurnAgent()), Is.True);
+        }
     }
 }

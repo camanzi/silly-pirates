@@ -30,6 +30,9 @@ public class EnemyPartController : MonoBehaviour
             var part = binding.Part;
             binding.PartHealth.OnDeath += () => OnPartBroken?.Invoke(part);
 
+            // The behaviour lives on the part's object: it learns its identity here (icon for the broadside UI).
+            if (binding.PartHealth.TryGetComponent(out EnemyPartBehavior behavior)) behavior.BindPart(part);
+
             _partUis[i] = binding.PartHealth.GetComponentInChildren<WorldSpaceContainer>(true);
 
             // The parts are children of the root, not of the animated pivot: without registering them

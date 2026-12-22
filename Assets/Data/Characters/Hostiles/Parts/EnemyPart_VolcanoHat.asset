@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9479b8e33367f2d45be0f06030ae1af6, type: 3}
   m_Name: EnemyPart_VolcanoHat
   m_EditorClassIdentifier: Assembly-CSharp::EnemyPartSO
+  _icon: {fileID: 21300000, guid: 1966f77423673aa40b7cae7e256f2639, type: 3}
   _baseUtility: 2
   _baseDanger: 3
   _modifiers: []

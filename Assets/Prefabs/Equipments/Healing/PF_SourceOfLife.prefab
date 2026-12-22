@@ -199,7 +199,7 @@ GameObject:
   - component: {fileID: 2959281606350935957}
   - component: {fileID: 9201985177974873206}
   m_Layer: 0
-  m_Name: PF_FontOfLife
+  m_Name: PF_SourceOfLife
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -220,6 +220,7 @@ Transform:
   m_Children:
   - {fileID: 2083579725869128447}
   - {fileID: 7185212495235051272}
+  - {fileID: 1558264923674640748}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8128448336421436941
@@ -396,6 +397,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   _gridStateData: {fileID: 11400000, guid: 479519bed777d7e43a7d7779d0d92d2d, type: 2}
+  _footprint:
+    _source: 0
   _selectionContext: {fileID: 11400000, guid: ee6922577520803478805042c29aac31, type: 2}
   _elementClickedChannel: {fileID: 11400000, guid: adcaff47cd319eb41a9408be863c9814, type: 2}
   _proximityChannel: {fileID: 11400000, guid: 76fe551874b2f6c4fbe1e5ec52c77090, type: 2}
@@ -404,7 +407,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 7824246908159508280}
         m_TargetAssemblyTypeName: InteractionMenuController, SillyPirates.Runtime
-        m_MethodName: ToggleRequested
+        m_MethodName: SetProximity
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -417,9 +420,7 @@ MonoBehaviour:
   _definition: {fileID: 11400000, guid: 26c7d2754c5c9874db357f519354877a, type: 2}
   _startingLevel: 1
   _visualRoot: {fileID: 0}
-  _equipmentType: 2
-  _statsConfig: {fileID: 0}
-  _toAwakePoints: 10
+  _shipTurnRoster: {fileID: 0}
   _onCommandExecuted:
     m_PersistentCalls:
       m_Calls: []
@@ -547,6 +548,68 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1001 &2896905408874402368
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4013904594738889481}
+    m_Modifications:
+    - target: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6517499542396734203, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+      propertyPath: m_Name
+      value: PH_SleepZzz
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+--- !u!4 &1558264923674640748 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4437155795473912620, guid: 40a2ad98645d239449d4a616ae30a31a, type: 3}
+  m_PrefabInstance: {fileID: 2896905408874402368}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &4354527518027250583
 PrefabInstance:
   m_ObjectHideFlags: 0

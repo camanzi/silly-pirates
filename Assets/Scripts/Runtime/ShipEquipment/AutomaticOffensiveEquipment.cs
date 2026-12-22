@@ -30,6 +30,26 @@ public class AutomaticOffensiveEquipment : OffensiveEquipment, IAutoActivatedEqu
     /// <summary>Raised by <see cref="SetTargetMode"/> when the mode actually changes.</summary>
     public event Action<BroadsideTargetMode> OnTargetModeChanged;
 
+    /// <summary>
+    /// Raised when the target this equipment committed to in the broadside roster changes (frozen, overridden,
+    /// reset, or gone with the entry). Read it back with <see cref="TryGetBroadsideTarget"/>.
+    /// </summary>
+    public event Action OnBroadsideTargetChanged;
+
+    /// <summary>
+    /// The target this equipment committed to for the next broadside. False when it is not armed or its target
+    /// has not been picked yet.
+    /// </summary>
+    public bool TryGetBroadsideTarget(out ITargettable target)
+    {
+        target = null;
+        if (_broadsideRoster == null || !_broadsideRoster.TryGetChoice(this, out BroadsideTargetChoice choice)) return false;
+        if (!choice.HasChoice) return false;
+
+        target = choice.Target;
+        return target != null;
+    }
+
     public BroadsideTargetMode TargetMode => _primaryTargetMode;
 
     /// <summary>Internal setter: test seam, the field is authored in the Inspector.</summary>
@@ -65,6 +85,7 @@ public class AutomaticOffensiveEquipment : OffensiveEquipment, IAutoActivatedEqu
     {
         base.OnEnable();
         if (StateMachine != null) StateMachine.OnActiveChanged += HandleActiveChanged;
+        if (_broadsideRoster != null) _broadsideRoster.OnChoiceChanged += HandleChoiceChanged;
 
         // Re-enabled while still awake: arm again, the roster lost it in OnDisable.
         if (IsAwake) Arm();
@@ -73,6 +94,7 @@ public class AutomaticOffensiveEquipment : OffensiveEquipment, IAutoActivatedEqu
     protected override void OnDisable()
     {
         if (StateMachine != null) StateMachine.OnActiveChanged -= HandleActiveChanged;
+        if (_broadsideRoster != null) _broadsideRoster.OnChoiceChanged -= HandleChoiceChanged;
         if (_broadsideRoster != null) _broadsideRoster.Unregister(this);
         base.OnDisable();
     }
@@ -94,6 +116,11 @@ public class AutomaticOffensiveEquipment : OffensiveEquipment, IAutoActivatedEqu
     {
         if (isActive) Arm();
         else if (_broadsideRoster != null) _broadsideRoster.Unregister(this);
+    }
+
+    private void HandleChoiceChanged(AutomaticOffensiveEquipment equipment)
+    {
+        if (equipment == this) OnBroadsideTargetChanged?.Invoke();
     }
 
     // No target here: the roster change triggers the plan rebuild, which picks and freezes it.

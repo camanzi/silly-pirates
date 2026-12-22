@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9479b8e33367f2d45be0f06030ae1af6, type: 3}
   m_Name: EnemyPart_ElementalShield
   m_EditorClassIdentifier: Assembly-CSharp::EnemyPartSO
+  _icon: {fileID: 21300000, guid: b48f99006340a9749b6594a381e53681, type: 3}
   _baseUtility: 3
   _baseDanger: 1
   _modifiers: []

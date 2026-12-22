@@ -28,7 +28,8 @@ public class AwakeActionSO : InteractionActionSO
         if (element is not IAwakable awakable || awakable.IsOnCooldown) return false;
 
         return interactingAgent.RemainingActionPoints >= _actionCost
-            && !awakable.IsAwake;
+            && !awakable.IsAwake
+            && IsReachableBy(element, interactingAgent);
     }
 
     public override bool CanShow(IInteractableElement element, ITurnAgent interactingAgent)

@@ -22,6 +22,9 @@ public partial class InteractionButton : VisualElement
         AddToClassList(USS_CLASS_NAME);
         _iconElement = new VisualElement();
         _iconElement.AddToClassList(USS_ICON_NAME);
+        // Not pickable: the button alone owns the pointer, so leaving the icon for the button's edge never reads
+        // as leaving the menu (InteractionMenuController tracks the pointer with TrickleDown enter/leave).
+        _iconElement.pickingMode = PickingMode.Ignore;
         Add(_iconElement);
         
         style.scale = new StyleScale(Vector2.one);
@@ -36,7 +39,7 @@ public partial class InteractionButton : VisualElement
         _data = data;
         _bindedElement = bindedElement;
         _interactingAgent = interactingAgent;
-        _iconElement.style.backgroundImage = new StyleBackground(data.Icon);
+        _iconElement.style.backgroundImage = new StyleBackground(data.GetIcon(bindedElement, interactingAgent));
         _onClickAction = onClickAction;
         _hoverChannel = hoverChannel;
 
@@ -51,7 +54,7 @@ public partial class InteractionButton : VisualElement
         Sequence.Create()
             .Chain(Tween.Custom(this, 1f, 0.7f, duration: 0.1f,
                 onValueChange: (self, v) => self.style.scale = new StyleScale(new Scale(new Vector3(v, v, 1f)))))
-            .ChainCallback(() => _iconElement.style.backgroundImage = new StyleBackground(data.Icon))
+            .ChainCallback(() => _iconElement.style.backgroundImage = new StyleBackground(data.GetIcon(_bindedElement, _interactingAgent)))
             .Chain(Tween.Custom(this, 0.7f, 1f, duration: 0.15f, ease: Ease.OutBack,
                 onValueChange: (self, v) => self.style.scale = new StyleScale(new Scale(new Vector3(v, v, 1f)))));
     }

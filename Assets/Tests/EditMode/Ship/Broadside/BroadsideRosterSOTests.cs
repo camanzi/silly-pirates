@@ -6,8 +6,10 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
     /// <summary>
     /// The armed-equipment roster and its frozen target choices. Spec (BroadsideRosterSO + plan 1.5):
     /// Register arms with no choice (re-registering keeps the place, drops the choice) and raises;
-    /// FreezeAutoChoice sets an Auto choice only when there is none and never raises (a rebuild must not trigger a
-    /// rebuild); SetOverrideTarget / ClearOverrideTarget raise; ResetForNewCombat clears and raises.
+    /// FreezeAutoChoice sets an Auto choice only when there is none and never raises OnRosterChanged (a rebuild must
+    /// not trigger a rebuild); SetOverrideTarget / ClearOverrideTarget raise; ResetForNewCombat clears and raises.
+    /// OnChoiceChanged (presentation only) is raised for every actual change of one equipment's committed target,
+    /// FreezeAutoChoice included, and never by a call that changed nothing.
     ///
     /// A fresh roster per test (the project asset is a CombatSession resettable). Equipment are real
     /// AutomaticOffensiveEquipment components on inactive GameObjects: only their identity is used, no lifecycle runs.
@@ -17,21 +19,43 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
         private BroadsideRosterSO _roster;
         private int _changedCount;
 
+        // OnChoiceChanged: which equipment each raise named, and how many entries the roster held at that moment.
+        private readonly List<AutomaticOffensiveEquipment> _choiceChanges = new();
+        private readonly List<int> _entriesAtChoiceChange = new();
+
         [SetUp]
         public void SetUp()
         {
             _roster = NewSO<BroadsideRosterSO>();
             _changedCount = 0;
+            _choiceChanges.Clear();
+            _entriesAtChoiceChange.Clear();
             _roster.OnRosterChanged += CountChange;
+            _roster.OnChoiceChanged += RecordChoiceChange;
         }
 
         [TearDown]
         public void TearDown()
         {
-            if (_roster != null) _roster.OnRosterChanged -= CountChange;
+            if (_roster == null) return;
+            _roster.OnRosterChanged -= CountChange;
+            _roster.OnChoiceChanged -= RecordChoiceChange;
         }
 
         private void CountChange() => _changedCount++;
+
+        private void RecordChoiceChange(AutomaticOffensiveEquipment equipment)
+        {
+            _choiceChanges.Add(equipment);
+            _entriesAtChoiceChange.Add(_roster.Entries.Count);
+        }
+
+        private void ResetRecorders()
+        {
+            _changedCount = 0;
+            _choiceChanges.Clear();
+            _entriesAtChoiceChange.Clear();
+        }
 
         private AutomaticOffensiveEquipment NewEquipment(string name = "cannon") =>
             NewInactiveGameObject(name).AddComponent<AutomaticOffensiveEquipment>();
@@ -257,6 +281,199 @@ namespace SillyPirates.Tests.EditMode.Ship.Broadside
 
             Assert.That(_roster.Entries, Is.Empty);
             Assert.That(_changedCount, Is.EqualTo(1));
+        }
+
+        // ---------------------------------------------------------------- OnChoiceChanged
+        // Spec (BroadsideRosterSO.OnChoiceChanged): raised with the equipment whose committed target changed —
+        // frozen, overridden, cleared, reset by a (re-)registration, or gone with the entry. Never raised when
+        // nothing changed (a guard clause returning false).
+
+        [Test]
+        public void Register_NewEquipment_RaisesChoiceChangedForIt()
+        {
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+
+            _roster.Register(cannon);
+
+            Assert.That(_choiceChanges, Is.EqualTo(new[] { cannon }));
+        }
+
+        [Test]
+        public void Register_AlreadyArmed_RaisesChoiceChangedForIt()
+        {
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+            _roster.Register(cannon);
+            _roster.FreezeAutoChoice(cannon, new FakeTargettable());
+            ResetRecorders();
+
+            _roster.Register(cannon);
+
+            Assert.That(_choiceChanges, Is.EqualTo(new[] { cannon }));
+        }
+
+        [Test]
+        public void Register_Null_DoesNotRaiseChoiceChanged()
+        {
+            _roster.Register(null);
+
+            Assert.That(_choiceChanges, Is.Empty);
+        }
+
+        [Test]
+        public void Unregister_Armed_RaisesChoiceChangedForIt()
+        {
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+            _roster.Register(cannon);
+            ResetRecorders();
+
+            _roster.Unregister(cannon);
+
+            Assert.That(_choiceChanges, Is.EqualTo(new[] { cannon }));
+        }
+
+        [Test]
+        public void Unregister_NotArmed_DoesNotRaiseChoiceChanged()
+        {
+            _roster.Unregister(NewEquipment());
+
+            Assert.That(_choiceChanges, Is.Empty);
+        }
+
+        [Test]
+        public void FreezeAutoChoice_NoChoiceYet_RaisesChoiceChangedOnceForIt()
+        {
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+            _roster.Register(cannon);
+            ResetRecorders();
+
+            _roster.FreezeAutoChoice(cannon, new FakeTargettable());
+
+            Assert.That(_choiceChanges, Is.EqualTo(new[] { cannon }));
+        }
+
+        [Test]
+        public void FreezeAutoChoice_AlreadyFrozen_DoesNotRaiseChoiceChanged()
+        {
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+            _roster.Register(cannon);
+            _roster.FreezeAutoChoice(cannon, new FakeTargettable("original"));
+            ResetRecorders();
+
+            _roster.FreezeAutoChoice(cannon, new FakeTargettable("other"));
+
+            Assert.That(_choiceChanges, Is.Empty);
+        }
+
+        [Test]
+        public void FreezeAutoChoice_OverrideChoice_DoesNotRaiseChoiceChanged()
+        {
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+            _roster.Register(cannon);
+            _roster.SetOverrideTarget(cannon, new FakeTargettable("override"));
+            ResetRecorders();
+
+            _roster.FreezeAutoChoice(cannon, new FakeTargettable("auto"));
+
+            Assert.That(_choiceChanges, Is.Empty);
+        }
+
+        [Test]
+        public void FreezeAutoChoice_NotArmedOrNullTarget_DoesNotRaiseChoiceChanged()
+        {
+            AutomaticOffensiveEquipment armed = NewEquipment("armed");
+            _roster.Register(armed);
+            ResetRecorders();
+
+            _roster.FreezeAutoChoice(NewEquipment("idle"), new FakeTargettable());
+            _roster.FreezeAutoChoice(armed, null);
+
+            Assert.That(_choiceChanges, Is.Empty);
+        }
+
+        [Test]
+        public void SetOverrideTarget_Armed_RaisesChoiceChangedForIt()
+        {
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+            _roster.Register(cannon);
+            ResetRecorders();
+
+            _roster.SetOverrideTarget(cannon, new FakeTargettable());
+
+            Assert.That(_choiceChanges, Is.EqualTo(new[] { cannon }));
+        }
+
+        [Test]
+        public void SetOverrideTarget_NotArmedOrNullTarget_DoesNotRaiseChoiceChanged()
+        {
+            AutomaticOffensiveEquipment armed = NewEquipment("armed");
+            _roster.Register(armed);
+            ResetRecorders();
+
+            _roster.SetOverrideTarget(NewEquipment("idle"), new FakeTargettable());
+            _roster.SetOverrideTarget(armed, null);
+
+            Assert.That(_choiceChanges, Is.Empty);
+        }
+
+        [Test]
+        public void ClearOverrideTarget_OverrideChoice_RaisesChoiceChangedForIt()
+        {
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+            _roster.Register(cannon);
+            _roster.SetOverrideTarget(cannon, new FakeTargettable());
+            ResetRecorders();
+
+            _roster.ClearOverrideTarget(cannon);
+
+            Assert.That(_choiceChanges, Is.EqualTo(new[] { cannon }));
+        }
+
+        [Test]
+        public void ClearOverrideTarget_AutoChoice_DoesNotRaiseChoiceChanged()
+        {
+            AutomaticOffensiveEquipment cannon = NewEquipment();
+            _roster.Register(cannon);
+            _roster.FreezeAutoChoice(cannon, new FakeTargettable());
+            ResetRecorders();
+
+            _roster.ClearOverrideTarget(cannon);
+
+            Assert.That(_choiceChanges, Is.Empty);
+        }
+
+        [Test]
+        public void ResetForNewCombat_ArmedEquipment_RaisesChoiceChangedOncePerEntryInOrder()
+        {
+            AutomaticOffensiveEquipment a = NewEquipment("a");
+            AutomaticOffensiveEquipment b = NewEquipment("b");
+            _roster.Register(a);
+            _roster.Register(b);
+            ResetRecorders();
+
+            _roster.ResetForNewCombat();
+
+            Assert.That(_choiceChanges, Is.EqualTo(new[] { a, b }));
+        }
+
+        /// <summary>"Notified after the clear": a listener reading the roster must find the equipment already gone.</summary>
+        [Test]
+        public void ResetForNewCombat_ArmedEquipment_RaisesChoiceChangedAfterTheEntriesAreCleared()
+        {
+            _roster.Register(NewEquipment("a"));
+            _roster.Register(NewEquipment("b"));
+            ResetRecorders();
+
+            _roster.ResetForNewCombat();
+
+            Assert.That(_entriesAtChoiceChange, Is.EqualTo(new[] { 0, 0 }));
+        }
+
+        [Test]
+        public void ResetForNewCombat_EmptyRoster_DoesNotRaiseChoiceChanged()
+        {
+            _roster.ResetForNewCombat();
+
+            Assert.That(_choiceChanges, Is.Empty);
         }
 
         [Test]

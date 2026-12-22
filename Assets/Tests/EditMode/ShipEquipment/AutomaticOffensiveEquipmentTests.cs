@@ -184,5 +184,132 @@ namespace SillyPirates.Tests.EditMode.ShipEquipment
             Assert.That(choice.Target, Is.SameAs(frozen));
             Assert.That(rosterChanges, Is.EqualTo(0));
         }
+
+        // ---------------------------------------------------------------- Broadside target
+        // Spec (TryGetBroadsideTarget): false when not armed or the target has not been picked yet; otherwise the
+        // committed target. Read-only on the roster, so no lifecycle: the roster is injected and armed by hand.
+
+        private AutomaticOffensiveEquipment NewEquipmentOn(BroadsideRosterSO roster)
+        {
+            AutomaticOffensiveEquipment equipment = NewEquipment();
+            var so = new UnityEditor.SerializedObject(equipment);
+            so.FindProperty("_broadsideRoster").objectReferenceValue = roster;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return equipment;
+        }
+
+        [Test]
+        public void TryGetBroadsideTarget_NoRosterAssigned_ReturnsFalseAndNull()
+        {
+            AutomaticOffensiveEquipment equipment = NewEquipment();
+
+            bool found = equipment.TryGetBroadsideTarget(out ITargettable target);
+
+            Assert.That(found, Is.False);
+            Assert.That(target, Is.Null);
+        }
+
+        [Test]
+        public void TryGetBroadsideTarget_NotArmed_ReturnsFalseAndNull()
+        {
+            AutomaticOffensiveEquipment equipment = NewEquipmentOn(NewSO<BroadsideRosterSO>());
+
+            bool found = equipment.TryGetBroadsideTarget(out ITargettable target);
+
+            Assert.That(found, Is.False);
+            Assert.That(target, Is.Null);
+        }
+
+        [Test]
+        public void TryGetBroadsideTarget_ArmedWithNoChoiceYet_ReturnsFalseAndNull()
+        {
+            BroadsideRosterSO roster = NewSO<BroadsideRosterSO>();
+            AutomaticOffensiveEquipment equipment = NewEquipmentOn(roster);
+            roster.Register(equipment);
+
+            bool found = equipment.TryGetBroadsideTarget(out ITargettable target);
+
+            Assert.That(found, Is.False);
+            Assert.That(target, Is.Null);
+        }
+
+        [Test]
+        public void TryGetBroadsideTarget_FrozenAutoChoice_ReturnsTrueWithThatTarget()
+        {
+            BroadsideRosterSO roster = NewSO<BroadsideRosterSO>();
+            AutomaticOffensiveEquipment equipment = NewEquipmentOn(roster);
+            var frozen = new FakeTargettable("frozen");
+            roster.Register(equipment);
+            roster.FreezeAutoChoice(equipment, frozen);
+
+            bool found = equipment.TryGetBroadsideTarget(out ITargettable target);
+
+            Assert.That(found, Is.True);
+            Assert.That(target, Is.SameAs(frozen));
+        }
+
+        [Test]
+        public void TryGetBroadsideTarget_OverrideChoice_ReturnsTrueWithTheOverrideTarget()
+        {
+            BroadsideRosterSO roster = NewSO<BroadsideRosterSO>();
+            AutomaticOffensiveEquipment equipment = NewEquipmentOn(roster);
+            var overridden = new FakeTargettable("override");
+            roster.Register(equipment);
+            roster.FreezeAutoChoice(equipment, new FakeTargettable("auto"));
+            roster.SetOverrideTarget(equipment, overridden);
+
+            bool found = equipment.TryGetBroadsideTarget(out ITargettable target);
+
+            Assert.That(found, Is.True);
+            Assert.That(target, Is.SameAs(overridden));
+        }
+
+        // Spec (OnBroadsideTargetChanged): relays the roster's OnChoiceChanged for this equipment only. The
+        // subscription lives in OnEnable, so these use ShipEquipmentRig to run the real lifecycle.
+
+        [Test]
+        public void OnBroadsideTargetChanged_OwnChoiceFrozen_IsRaisedOnce()
+        {
+            BroadsideRosterSO roster = NewSO<BroadsideRosterSO>();
+            AutomaticOffensiveEquipment equipment = NewArmableEquipment(roster);
+            roster.Register(equipment);
+            int raised = 0;
+            equipment.OnBroadsideTargetChanged += () => raised++;
+
+            roster.FreezeAutoChoice(equipment, new FakeTargettable());
+
+            Assert.That(raised, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void OnBroadsideTargetChanged_AnotherEquipmentsChoiceChanges_IsNotRaised()
+        {
+            BroadsideRosterSO roster = NewSO<BroadsideRosterSO>();
+            AutomaticOffensiveEquipment watched = NewArmableEquipment(roster);
+            AutomaticOffensiveEquipment other = NewArmableEquipment(roster);
+            roster.Register(watched);
+            int raised = 0;
+            watched.OnBroadsideTargetChanged += () => raised++;
+
+            roster.Register(other);
+            roster.FreezeAutoChoice(other, new FakeTargettable());
+            roster.Unregister(other);
+
+            Assert.That(raised, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void OnBroadsideTargetChanged_AfterOnDisable_IsNoLongerRelayed()
+        {
+            BroadsideRosterSO roster = NewSO<BroadsideRosterSO>();
+            AutomaticOffensiveEquipment equipment = NewArmableEquipment(roster);
+            ShipEquipmentRig.Disable(equipment);
+            int raised = 0;
+            equipment.OnBroadsideTargetChanged += () => raised++;
+
+            roster.Register(equipment);
+
+            Assert.That(raised, Is.EqualTo(0));
+        }
     }
 }

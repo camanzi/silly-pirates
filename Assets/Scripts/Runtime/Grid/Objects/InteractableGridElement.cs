@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -57,11 +58,22 @@ public class InteractableGridElement : GridElement, ISelectable, IInteractableEl
         OnProximityChanged?.Invoke(isInside);
     }
 
-    public void OnHoverEnter() => this.HandlePointerEnter();
+    /// <summary>Raised with true when the pointer enters the element, false when it leaves.</summary>
+    public event Action<bool> OnHoverChanged;
+
+    public void OnHoverEnter()
+    {
+        this.HandlePointerEnter();
+        OnHoverChanged?.Invoke(true);
+    }
 
     public void OnClick() => this.HandlePointerClick();
 
-    public void OnHoverExit() => this.HandlePointerExit();
+    public void OnHoverExit()
+    {
+        this.HandlePointerExit();
+        OnHoverChanged?.Invoke(false);
+    }
     
     public void OnSelectionCtxChange() => this.HandlePointerExit();
 }

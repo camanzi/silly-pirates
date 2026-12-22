@@ -40,6 +40,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
     [SerializeField] private GridStateDataSO _gridState;
 
     private readonly List<BroadsideEntry> _entries = new();
+    private readonly List<AutomaticOffensiveEquipment> _resetBuffer = new();
 
     /// <summary>Internal setter: test seam, the field is authored in the Inspector.</summary>
     public TurnOrderDataSO TurnOrder { get => _turnOrder; internal set => _turnOrder = value; }
@@ -52,13 +53,27 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
     /// </summary>
     public event Action OnRosterChanged;
 
+    /// <summary>
+    /// Raised when the target committed by one equipment changes: frozen by the planner, overridden, cleared,
+    /// reset by a new registration, or gone with the entry. Meant for presentation (who is this equipment aiming
+    /// at): it never triggers a plan rebuild, so the planner freezing a choice cannot loop.
+    /// </summary>
+    public event Action<AutomaticOffensiveEquipment> OnChoiceChanged;
+
     // A safety net for domain reloads, not the mechanism that holds scene transitions together.
     private void OnEnable() => _entries.Clear();
 
     public void ResetForNewCombat()
     {
+        // Notified after the clear, so a listener reading the roster finds the equipment already gone.
+        _resetBuffer.Clear();
+        for (int i = 0; i < _entries.Count; i++) _resetBuffer.Add(_entries[i].Equipment);
+
         _entries.Clear();
         OnRosterChanged?.Invoke();
+
+        for (int i = 0; i < _resetBuffer.Count; i++) OnChoiceChanged?.Invoke(_resetBuffer[i]);
+        _resetBuffer.Clear();
     }
 
     /// <summary>
@@ -74,6 +89,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
         else _entries.Add(new BroadsideEntry(equipment));
 
         OnRosterChanged?.Invoke();
+        OnChoiceChanged?.Invoke(equipment);
     }
 
     public void Unregister(AutomaticOffensiveEquipment equipment)
@@ -83,6 +99,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
 
         _entries.RemoveAt(index);
         OnRosterChanged?.Invoke();
+        OnChoiceChanged?.Invoke(equipment);
     }
 
     public bool Contains(AutomaticOffensiveEquipment equipment) => IndexOf(equipment) >= 0;
@@ -95,7 +112,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
     }
 
     /// <summary>
-    /// Freezes the target picked automatically for an equipment that had none. No event: it is the
+    /// Freezes the target picked automatically for an equipment that had none. No OnRosterChanged (only OnChoiceChanged): it is the
     /// planner's own output, not a change it must react to. False when the equipment is not armed or
     /// already has a choice (a frozen choice never changes here).
     /// </summary>
@@ -105,6 +122,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
         if (index < 0 || target == null || _entries[index].Choice.HasChoice) return false;
 
         _entries[index].Choice = BroadsideTargetChoice.Auto(target);
+        OnChoiceChanged?.Invoke(equipment);
         return true;
     }
 
@@ -118,6 +136,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
 
         _entries[index].Choice = BroadsideTargetChoice.Override(target);
         OnRosterChanged?.Invoke();
+        OnChoiceChanged?.Invoke(equipment);
         return true;
     }
 
@@ -129,6 +148,7 @@ public class BroadsideRosterSO : ScriptableObject, ICombatSessionResettable
 
         _entries[index].Choice = BroadsideTargetChoice.None;
         OnRosterChanged?.Invoke();
+        OnChoiceChanged?.Invoke(equipment);
         return true;
     }
 

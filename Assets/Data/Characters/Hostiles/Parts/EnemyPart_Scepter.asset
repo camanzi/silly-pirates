@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9479b8e33367f2d45be0f06030ae1af6, type: 3}
   m_Name: EnemyPart_Scepter
   m_EditorClassIdentifier: Assembly-CSharp::EnemyPartSO
+  _icon: {fileID: 21300000, guid: 1a39aa68bcdb4aa46b1860575c999319, type: 3}
   _baseUtility: 3
   _baseDanger: 3
   _modifiers: []

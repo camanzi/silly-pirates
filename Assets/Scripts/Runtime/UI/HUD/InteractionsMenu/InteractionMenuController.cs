@@ -9,6 +9,11 @@ public class InteractionMenuController : WorldSpaceContainer
     [Header("Menu settings")]
     [SerializeField] private InteractionSetSO _interactionSet;
     [SerializeField] private float _buttonRadius = 175f;
+    [Tooltip("Seconds the menu stays open after the pointer has left both the equipment and the menu: it covers the gap between the equipment and the buttons")]
+    [SerializeField] private float _hoverGraceDelay = 0.15f;
+    [Tooltip("World offset of the status ring once it has unrolled into the compact bar (equipment with progress, menu not requested). " +
+             "The ring slides between _positionOffset and this while it morphs")]
+    [SerializeField] private Vector3 _compactWorldOffset = new Vector3(0f, -0.2f, 0f);
 
     [Header("Dependences")]
     [SerializeField] private InteractableGridElement _bindedMenuElement;
@@ -31,6 +36,23 @@ public class InteractionMenuController : WorldSpaceContainer
     // Kept apart so neither can reopen what the other closed.
     private bool _introAllowed = true;
     private bool _turnAllowed = true;
+
+    // The request is local too: the menu opens while the acting crew member is in range OR the pointer is on
+    // the equipment or on the menu itself. Closing goes through a short grace delay (see UpdateRequest).
+    private bool _inProximity;
+    private bool _elementHovered;
+    private bool _pointerOverMenu;
+    private bool _pointerOverStatus;
+    private bool _statusRequested;
+    private Tween _hoverGraceTween;
+
+    // The status ring: always up while the equipment shows progress (awakening points or cooldown), otherwise it
+    // follows the request, and only while the active crew member can still spend AP.
+    private ITurnAgent _apSource;
+    private bool _agentHasAP;
+    private bool _statusShown;
+
+    public enum StatusMode { Hidden, Compact, Full }
 
     protected override void Awake()
     {
@@ -94,8 +116,18 @@ public class InteractionMenuController : WorldSpaceContainer
             awakable.OnAwakeningHoverPreview += OnHoverPreview;
         }
 
+        if (_bindedMenuElement != null) _bindedMenuElement.OnHoverChanged += HandleElementHover;
+        if (_bindedMenuElement is AutomaticOffensiveEquipment automatic) automatic.OnBroadsideTargetChanged += HandleBroadsideTargetChanged;
+
+        // TrickleDown: the pointer enter/leave of every button and of the ring reach these parents too.
+        Container?.RegisterCallback<PointerEnterEvent>(HandleMenuPointerEnter, TrickleDown.TrickleDown);
+        Container?.RegisterCallback<PointerLeaveEvent>(HandleMenuPointerLeave, TrickleDown.TrickleDown);
+        _statusContainer?.RegisterCallback<PointerEnterEvent>(HandleStatusPointerEnter, TrickleDown.TrickleDown);
+        _statusContainer?.RegisterCallback<PointerLeaveEvent>(HandleStatusPointerLeave, TrickleDown.TrickleDown);
+
         // Pull-then-subscribe: a menu enabled mid-turn starts from the current turn, not from the next event.
         _turnAllowed = !IsHiddenForTurn(_currentTurnState);
+        SetAPSource(_currentTurnState != null ? _currentTurnState.ActiveAgent : null);
         if (_currentTurnState != null && _currentTurnState.OnAgentActivated != null)
             _currentTurnState.OnAgentActivated.OnEventRaised += HandleAgentActivated;
 
@@ -133,6 +165,18 @@ public class InteractionMenuController : WorldSpaceContainer
 
         if (_onCombatStarted != null)
             _onCombatStarted.OnEventRaised -= HandleCombatStarted;
+
+        if (_bindedMenuElement != null) _bindedMenuElement.OnHoverChanged -= HandleElementHover;
+        if (_bindedMenuElement is AutomaticOffensiveEquipment automatic) automatic.OnBroadsideTargetChanged -= HandleBroadsideTargetChanged;
+
+        Container?.UnregisterCallback<PointerEnterEvent>(HandleMenuPointerEnter, TrickleDown.TrickleDown);
+        Container?.UnregisterCallback<PointerLeaveEvent>(HandleMenuPointerLeave, TrickleDown.TrickleDown);
+        _statusContainer?.UnregisterCallback<PointerEnterEvent>(HandleStatusPointerEnter, TrickleDown.TrickleDown);
+        _statusContainer?.UnregisterCallback<PointerLeaveEvent>(HandleStatusPointerLeave, TrickleDown.TrickleDown);
+
+        SetAPSource(null);
+        _hoverGraceTween.Stop();
+        _elementHovered = _pointerOverMenu = _pointerOverStatus = false;
     }
 
     // Standard fade-in (.25s) for when combat actually begins.
@@ -154,13 +198,118 @@ public class InteractionMenuController : WorldSpaceContainer
     // Raised by TurnController right after SetActiveCharacter, so IsShipTurn already reflects the new agent.
     private void HandleAgentActivated(ITurnAgent agent)
     {
+        SetAPSource(_currentTurnState.ActiveAgent);
+        _statusElement?.UpdateAgent(_currentTurnState.ActiveAgent);
+        RefreshStatusState();
+
         bool allowed = !IsHiddenForTurn(_currentTurnState);
-        if (allowed == _turnAllowed) return;
+        if (allowed == _turnAllowed)
+        {
+            ApplyStatusVisibility(immediate: false);
+            return;
+        }
 
         _turnAllowed = allowed;
-        _statusElement?.UpdateAgent(_currentTurnState.ActiveAgent);
         ApplyLocalPermissions();
     }
+
+    #region Request: proximity OR hover
+    /// <summary>
+    /// Bound to the element's OnProximityChanged: true while the acting crew member is within its interaction
+    /// range. Together with the hover it decides whether the menu is requested.
+    /// </summary>
+    public void SetProximity(bool isInside)
+    {
+        _inProximity = isInside;
+        UpdateRequest();
+    }
+
+    private void HandleElementHover(bool isHovered)
+    {
+        _elementHovered = isHovered;
+        UpdateRequest();
+    }
+
+    private void HandleMenuPointerEnter(PointerEnterEvent evt) { _pointerOverMenu = true; UpdateRequest(); }
+    private void HandleMenuPointerLeave(PointerLeaveEvent evt) { _pointerOverMenu = false; UpdateRequest(); }
+    private void HandleStatusPointerEnter(PointerEnterEvent evt) { _pointerOverStatus = true; UpdateRequest(); }
+    private void HandleStatusPointerLeave(PointerLeaveEvent evt) { _pointerOverStatus = false; UpdateRequest(); }
+
+    private bool IsRequestedLocally => _inProximity || _elementHovered || _pointerOverMenu || _pointerOverStatus;
+
+    /// <summary>
+    /// Opening is immediate; closing waits <see cref="_hoverGraceDelay"/> and checks again, so moving the pointer
+    /// from the equipment to the buttons (or between two buttons) never closes the menu in between.
+    /// </summary>
+    private void UpdateRequest()
+    {
+        _hoverGraceTween.Stop();
+
+        if (IsRequestedLocally)
+        {
+            CommitRequest(true);
+            return;
+        }
+
+        if (!_statusRequested && !_isRequested) return;
+
+        _hoverGraceTween = Tween.Delay(this, _hoverGraceDelay, self => self.CommitRequest(self.IsRequestedLocally));
+    }
+
+    private void CommitRequest(bool requested)
+    {
+        _statusRequested = requested;
+
+        // The range may have changed (the crew member moved): the ring's clickability is re-evaluated.
+        _statusElement?.UpdateAgent(_currentTurnState != null ? _currentTurnState.ActiveAgent : null);
+        RefreshStatusState();
+
+        ToggleRequested(requested);
+        ApplyStatusVisibility(immediate: false);
+    }
+    #endregion
+
+    #region Action points
+    private void SetAPSource(ITurnAgent agent)
+    {
+        if (_apSource != null && _apSource.OnAPChanged != null) _apSource.OnAPChanged.OnEventRaised -= HandleAPChanged;
+        _apSource = agent;
+        if (_apSource != null && _apSource.OnAPChanged != null) _apSource.OnAPChanged.OnEventRaised += HandleAPChanged;
+
+        _agentHasAP = HasSpendableAP(_apSource);
+    }
+
+    // The payload is ignored: the channel may be shared by the whole crew, the active agent is read instead.
+    private void HandleAPChanged(int _)
+    {
+        bool hasAP = HasSpendableAP(_apSource);
+        RefreshStatusState();
+        if (hasAP == _agentHasAP) return;
+
+        _agentHasAP = hasAP;
+        ApplyStatusVisibility(immediate: false);
+    }
+
+    /// <summary>
+    /// The status ring's rule, under the intro/turn gate:
+    /// Full (the ring with its action) when requested (proximity/hover) and there is something to act on or read
+    /// (the crew member has AP, or the equipment has progress); otherwise Compact (the dashed bar under the
+    /// equipment) while it has progress worth reading from afar; otherwise Hidden.
+    /// </summary>
+    internal static StatusMode ResolveStatusMode(bool allowed, bool requested, bool agentHasAP, bool hasProgress)
+    {
+        if (!allowed) return StatusMode.Hidden;
+        if (requested && (agentHasAP || hasProgress)) return StatusMode.Full;
+        return hasProgress ? StatusMode.Compact : StatusMode.Hidden;
+    }
+
+    /// <summary>At least one awakening point (awake included) or cooling down.</summary>
+    internal static bool HasVisibleProgress(IAwakable awakable)
+        => awakable != null && (awakable.CurrentAwakeningPoints > 0 || awakable.IsOnCooldown);
+
+    internal static bool HasSpendableAP(ITurnAgent agent)
+        => TurnAgentRoles.HasPlayerAgency(agent) && agent.RemainingActionPoints > 0;
+    #endregion
 
     /// <summary>
     /// Equipment menus (radial buttons and status ring) are hidden for the whole ship's turn: the broadside
@@ -172,13 +321,26 @@ public class InteractionMenuController : WorldSpaceContainer
     /// The equipment status ring lives outside the Container managed by
     /// <see cref="WorldSpaceContainer"/>, so none of the base class permissions touch it: without this it
     /// would stay on screen (and hoverable) for the whole intro. It follows the same
-    /// _isAllowedByElementState flag as the radial menu, with the same .25s fade.
+    /// _isAllowedByElementState flag as the radial menu, with the same .25s fade, and on top of it is shown
+    /// always while the equipment shows progress (at least one awakening point, awake, or cooling down); otherwise
+    /// only while the menu is requested (proximity/hover) AND the active crew member still has AP to spend.
     /// </summary>
     private void ApplyStatusVisibility(bool immediate)
     {
         if (_statusContainer == null) return;
 
-        bool visible = _isAllowedByElementState;
+        StatusMode mode = ResolveStatusMode(_isAllowedByElementState, _statusRequested, _agentHasAP, HasVisibleProgress(_bindedMenuElement as IAwakable));
+        bool visible = mode != StatusMode.Hidden;
+        bool compact = mode == StatusMode.Compact;
+
+        // Full <-> Compact while on screen: the morph alone, no fade. Appearing: the shape is snapped first, so
+        // it fades in already as what it is. Disappearing: the shape is left as it was.
+        if (visible && _statusElement != null)
+            _statusElement.SetCompact(compact, immediate: immediate || !_statusShown);
+
+        if (!immediate && visible == _statusShown) return;
+
+        _statusShown = visible;
         _statusVisibilityTween.Stop();
 
         // Not pickable as soon as it starts hiding, not only once the fade reaches display:None.
@@ -203,7 +365,7 @@ public class InteractionMenuController : WorldSpaceContainer
             duration: .25f, ease: Ease.OutQuad,
             onValueChange: newVal => _statusContainer.style.opacity = new StyleFloat(newVal))
             .OnComplete(() => {
-                if (!_isAllowedByElementState)
+                if (!_statusShown)
                     _statusContainer.style.display = DisplayStyle.None;
             });
     }
@@ -215,7 +377,9 @@ public class InteractionMenuController : WorldSpaceContainer
         if (MainCamera == null || _statusContainer == null || _statusContainer.panel == null) return;
         if (_statusContainer.style.display == DisplayStyle.None) return;
 
-        Vector3 worldPos = transform.position + _positionOffset;
+        // The ring slides under the equipment as it unrolls into the compact bar, in step with the morph.
+        float morph = _statusElement != null ? _statusElement.Morph : 0f;
+        Vector3 worldPos = transform.position + Vector3.LerpUnclamped(_positionOffset, _compactWorldOffset, morph);
         Vector2 panelPos = RuntimePanelUtils.CameraTransformWorldToPanel(_statusContainer.panel, worldPos, MainCamera);
         _statusContainer.style.left = panelPos.x;
         _statusContainer.style.top = panelPos.y;
@@ -351,7 +515,8 @@ public class InteractionMenuController : WorldSpaceContainer
             _currentTurnState?.ActiveAgent,
             _bindedMenuElement as IAwakable,
             OnStatusActionExecuted,
-            _abilityHoverChannel);
+            _abilityHoverChannel,
+            _interactionSet.AwakeMainAction);
     }
 
     private void OnStatusActionExecuted()
@@ -365,6 +530,22 @@ public class InteractionMenuController : WorldSpaceContainer
         _statusElement?.UpdateAgent(_currentTurnState?.ActiveAgent);
         _statusElement?.RefreshAwakening();
         if (_isVisible) RefreshUI();
+        ApplyStatusVisibility(immediate: false);
+    }
+
+    // The ring's centre may show the frozen target: a new choice means a new icon.
+    private void HandleBroadsideTargetChanged() => RefreshStatusState();
+
+    // RefreshAwakening would overwrite the cooldown icon and counters: while cooling down only the cooldown
+    // view is refreshed.
+    private void RefreshStatusState()
+    {
+        if (_statusElement == null) return;
+
+        if (_bindedMenuElement is IAwakable awakable && awakable.IsOnCooldown)
+            _statusElement.RefreshCooldown(awakable.Cooldown);
+        else
+            _statusElement.RefreshAwakening();
     }
 
     private void OnCooldownStateChanged(int cooldown)
@@ -372,6 +553,7 @@ public class InteractionMenuController : WorldSpaceContainer
         _statusElement?.UpdateAgent(_currentTurnState?.ActiveAgent);
         _statusElement?.RefreshCooldown(cooldown);
         if (_isVisible) RefreshUI();
+        ApplyStatusVisibility(immediate: false);
     }
 
     private void OnHoverPreview(int amount)

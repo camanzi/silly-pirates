@@ -14,6 +14,10 @@ public class ActivateAbilityActionSO : InteractionActionSO
     }
 
     public override bool CanExecute(IInteractableElement element, ITurnAgent interactingAgent)
+        => CanShow(element, interactingAgent) && IsReachableBy(element, interactingAgent);
+
+    // Out of range the action stays visible, disabled: the range is only part of CanExecute.
+    public override bool CanShow(IInteractableElement element, ITurnAgent interactingAgent)
     {
         if (element is not IAwakable awakable) return false;
         // Acts by itself once awake: the crew only awakens it, even if its interaction set offers this action.

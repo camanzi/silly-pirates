@@ -79,6 +79,8 @@ MonoBehaviour:
   _scaleRange: {x: 0.5, y: 1}
   _interactionSet: {fileID: 0}
   _buttonRadius: 110
+  _hoverGraceDelay: 0.15
+  _compactWorldOffset: {x: 0, y: -1, z: 0}
   _bindedMenuElement: {fileID: 0}
   _currentTurnState: {fileID: 11400000, guid: ed1afc2e6b73d3544ba1ce69e4ee4e98, type: 2}
   _abilityHoverChannel: {fileID: 11400000, guid: 8cad665092ecc53409f79697988b1022, type: 2}

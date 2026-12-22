@@ -6,12 +6,25 @@ public class OutlinerHelper : MonoBehaviour
     [Header("Configs")]
     [SerializeField] private OutlineLayerConfigSO _layerConfig;
 
-    private Renderer[] _objectRenderers;
+    private readonly List<Renderer> _objectRenderers = new();
     private uint _currentMask;
 
     void OnEnable()
     {
-        _objectRenderers = GetComponentsInChildren<Renderer>();
+        CollectRenderers();
+    }
+
+    /// <summary>
+    /// The active renderers under this object, minus the particle systems: a VFX parented to the element (e.g.
+    /// an equipment's snoring cubes) is not part of its silhouette, and the outline pass would draw a
+    /// ParticleSystemRenderer's mesh as a stray shape (a cube at the origin) instead of its particles.
+    /// </summary>
+    private void CollectRenderers()
+    {
+        GetComponentsInChildren(_objectRenderers);
+
+        for (int i = _objectRenderers.Count - 1; i >= 0; i--)
+            if (_objectRenderers[i] is ParticleSystemRenderer) _objectRenderers.RemoveAt(i);
     }
 
     /// <summary>
@@ -21,13 +34,10 @@ public class OutlinerHelper : MonoBehaviour
     /// </summary>
     public void RefreshRenderers()
     {
-        if (_objectRenderers != null)
-        {
-            foreach (Renderer renderer in _objectRenderers)
-                if (renderer != null) renderer.renderingLayerMask &= ~_currentMask;
-        }
+        foreach (Renderer renderer in _objectRenderers)
+            if (renderer != null) renderer.renderingLayerMask &= ~_currentMask;
 
-        _objectRenderers = GetComponentsInChildren<Renderer>();
+        CollectRenderers();
 
         foreach (Renderer renderer in _objectRenderers)
             renderer.renderingLayerMask |= _currentMask;
