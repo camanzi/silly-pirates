@@ -1,3 +1,4 @@
+using System.Text;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,7 +7,7 @@ using UnityEngine;
 /// it never takes part in the Broadside.
 /// </summary>
 [CreateAssetMenu(fileName = "Net Throwing Ability", menuName = "Abilities/Equipment/Net Throwing Ability")]
-public class NetThrowingAbility : AbilityBase, IMultiTargetAbility, IOffensiveAbility
+public class NetThrowingAbility : AbilityBase, IMultiTargetAbility, IOffensiveAbility, IDescriptionTokenSource
 {
     [Header("Net Throwing configs")]
     [SerializeField] private int _maxTargets = 1;
@@ -18,6 +19,16 @@ public class NetThrowingAbility : AbilityBase, IMultiTargetAbility, IOffensiveAb
     [SerializeField] private VFXController _muzzleVfx;
 
     public int MaxTargets => _maxTargets;
+
+    private static readonly string[] _tokenNames = { "maxTargets" };
+    public IReadOnlyList<string> TokenNames => _tokenNames;
+
+    public bool TryAppendToken(string token, IInteractableElement caster, StringBuilder output)
+    {
+        if (token != "maxTargets") return false;
+        output.Append(_maxTargets);
+        return true;
+    }
 
     public override bool CanExecute(IInteractableElement caster, TargetingData? targetingData, ref object cache)
     {

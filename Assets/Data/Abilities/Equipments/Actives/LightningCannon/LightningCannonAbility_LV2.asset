@@ -17,6 +17,9 @@ MonoBehaviour:
   showTrajectory: 1
   trajectoryConfigData: {fileID: 11400000, guid: 3fdbbc9c379408d438ff6b483ef1f106, type: 2}
   _icon: {fileID: 0}
+  _displayName: Thunder Cannon Shot II
+  _description: A powerful cannon volley of {projectiles} shot(s) deals {typedDamage}
+    damage to a single unit.
   _cameraCue: 0
   _cameraCueProfile: {fileID: 11400000, guid: 5b49ff35e353ef8448ea316a240dcc48, type: 2}
   _sfxChannel: {fileID: 11400000, guid: b24a8181c961291499aa268fceeb8766, type: 2}

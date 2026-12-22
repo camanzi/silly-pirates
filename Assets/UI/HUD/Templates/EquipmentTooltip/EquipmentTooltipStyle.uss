@@ -1,0 +1,70 @@
+/* Ability card shown while an equipment is hovered (Figma: HUD Ability card / ability_card, 758x130 on 1920x1080).
+   The HUD panel uses constant pixel size, so Figma pixels are used 1:1. */
+.equipment-tooltip {
+    position: absolute;
+    left: 50%;
+    bottom: 21.85%;
+    translate: -50% 0;
+    width: 39.5%;
+    min-height: 130px;
+    padding: 6px 18px 16px 18px;
+    background-color: rgba(42, 42, 42, 0.8);
+    border-radius: 20px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    display: none;
+    opacity: 0;
+}
+
+.equipment-tooltip__header {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.equipment-tooltip__title {
+    /* Always one line: a name too long for the room left by the icons is cut with an ellipsis. */
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 32px;
+    color: rgb(255, 255, 255);
+    text-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
+    white-space: nowrap;
+    padding: 0;
+    margin: 0;
+}
+
+.equipment-tooltip__icons {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-left: 16px;
+}
+
+.equipment-tooltip__icon {
+    width: 60px;
+    height: 60px;
+    margin-left: 10px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.equipment-tooltip__description {
+    /* Grows up to 3 lines, then the text is cut with an ellipsis. 3 lines of Jaini at 20px measure 79px in Play:
+       retune max-height if the font or its size changes. */
+    max-height: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 20px;
+    color: rgb(255, 255, 255);
+    text-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
+    white-space: normal;
+    padding: 0;
+    margin: 0;
+}
+
+/* Pinned with the pin key (T): stays open until the key is pressed again with no keyword under the pointer. */
+.equipment-tooltip.tooltip--pinned {
+    border-color: rgba(245, 197, 66, 0.85);
+}

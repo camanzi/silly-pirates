@@ -1,0 +1,49 @@
+/* A keyword panel opened on top of the ability card (or of another keyword panel). Same look as the card,
+   smaller. Positioned from code next to the word or icon that opened it. */
+.keyword-panel {
+    position: absolute;
+    max-width: 380px;
+    padding: 10px 14px 12px 14px;
+    background-color: rgba(30, 30, 30, 0.92);
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.6);
+    display: none;
+    visibility: hidden;
+}
+
+.keyword-panel__header {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.keyword-panel__icon {
+    width: 30px;
+    height: 30px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.keyword-panel__title {
+    font-size: 24px;
+    color: rgb(255, 255, 255);
+    white-space: normal;
+    padding: 0;
+    margin: 0;
+}
+
+.keyword-panel__description {
+    font-size: 18px;
+    color: rgb(225, 225, 225);
+    white-space: normal;
+    padding: 0;
+    margin: 0;
+}
+
+/* Pinned with the pin key (T), together with everything below it. */
+.keyword-panel.tooltip--pinned {
+    border-width: 2px;
+    border-color: rgba(245, 197, 66, 0.85);
+}

@@ -1,8 +1,9 @@
+using System.Text;
 using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "Shoot With Equipment Ability", menuName = "Abilities/Equipment/Shoot With Equipment Ability")]
-public class ShootWithEquipmentAbility : AbilityBase, IOffensiveAbility, IBroadsideAbility
+public class ShootWithEquipmentAbility : AbilityBase, IOffensiveAbility, IBroadsideAbility, IDescriptionTokenSource
 {
     [Header("Cannon ability configs")]
     [Tooltip("How many shots the equipment fires at its single target, each dealing Base DMG.")]
@@ -20,6 +21,27 @@ public class ShootWithEquipmentAbility : AbilityBase, IOffensiveAbility, IBroads
     [SerializeField] private VFXController _muzzleVfx;
 
     public int NumberOfProjectiles => _numberOfProjectiles;
+
+    private static readonly string[] _tokenNames =
+        { "damage", "projectiles", "totalDamage", "damageType", "typedDamage" };
+    public IReadOnlyList<string> TokenNames => _tokenNames;
+
+    // damage: per projectile; totalDamage: the whole volley; damageType: the resolved element as a keyword;
+    // typedDamage: "1000 Fire" as one highlighted keyword, the way the ability card mockup shows it.
+    public bool TryAppendToken(string token, IInteractableElement caster, StringBuilder output)
+    {
+        switch (token)
+        {
+            case "damage": output.Append(_baseDMG); return true;
+            case "projectiles": output.Append(_numberOfProjectiles); return true;
+            case "totalDamage": output.Append(_baseDMG * _numberOfProjectiles); return true;
+            case "damageType": DescriptionFormatter.AppendDamage(output, ResolveDamageElement(caster), null); return true;
+            case "typedDamage":
+                DescriptionFormatter.AppendDamage(output, ResolveDamageElement(caster), _baseDMG * _numberOfProjectiles);
+                return true;
+            default: return false;
+        }
+    }
 
     public override bool CanExecute(IInteractableElement caster, TargetingData? targetingData, ref object cache)
     {

@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI/HUD/Shared/STL_Overlay.uss?fileID=7433441132597879392&amp;guid=fd57d09f3b11bac48a1efb8ec56b077e&amp;type=3#STL_Overlay"/>
+    <Style src="KeywordPanelStyle.uss"/>
+    <ui:VisualElement name="keyword-panel" class="keyword-panel">
+        <ui:VisualElement name="keyword-panel-header" class="keyword-panel__header" picking-mode="Ignore">
+            <ui:VisualElement name="keyword-panel-icon" class="keyword-panel__icon" picking-mode="Ignore"/>
+            <ui:Label name="keyword-panel-title" text="" class="keyword-panel__title" picking-mode="Ignore"/>
+        </ui:VisualElement>
+        <ui:Label name="keyword-panel-description" text="" class="keyword-panel__description" enable-rich-text="true"/>
+    </ui:VisualElement>
+</ui:UXML>

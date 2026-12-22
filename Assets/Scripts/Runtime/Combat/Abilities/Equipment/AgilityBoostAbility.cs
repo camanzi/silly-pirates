@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 /// <summary>
@@ -6,7 +8,7 @@ using UnityEngine;
 /// so this ability is pure data and produces no preview and no command.
 /// </summary>
 [CreateAssetMenu(fileName = "Agility Boost Ability", menuName = "Abilities/Equipment/Agility Boost Ability")]
-public class AgilityBoostAbility : AbilityBase
+public class AgilityBoostAbility : AbilityBase, IDescriptionTokenSource
 {
     [Header("Agility Boost Configs")]
     // No cooldown here: it belongs to the equipment's level (IEquipmentCooldownSource.CooldownTurns).
@@ -17,6 +19,19 @@ public class AgilityBoostAbility : AbilityBase
 
     public int FlatAgilityBonus => _flatAgilityBonus;
     public float PercentageAgilityBonus => _percentageAgilityBonus;
+
+    private static readonly string[] _tokenNames = { "flatAgility", "percentAgility" };
+    public IReadOnlyList<string> TokenNames => _tokenNames;
+
+    public bool TryAppendToken(string token, IInteractableElement caster, StringBuilder output)
+    {
+        switch (token)
+        {
+            case "flatAgility": output.Append(_flatAgilityBonus); return true;
+            case "percentAgility": output.Append(_percentageAgilityBonus); return true;
+            default: return false;
+        }
+    }
 
     public override bool RequiresTargeting => false;
 

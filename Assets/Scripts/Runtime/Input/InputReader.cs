@@ -13,6 +13,10 @@ public class InputReader : ScriptableObject, GameInput.IUIActions, GameInput.IPl
     /// decision of what it means: this reader only reports the press.</summary>
     public event UnityAction PauseEvent = delegate { };
 
+    /// <summary>Raised by the Player/PinTooltip action (T): pins or closes the open tooltip. The tooltip decides
+    /// which, depending on what the pointer is on.</summary>
+    public event UnityAction PinTooltipEvent = delegate { };
+
     private GameInput _gameInput;
 
     private void OnEnable()
@@ -71,5 +75,10 @@ public class InputReader : ScriptableObject, GameInput.IUIActions, GameInput.IPl
         // 'performed' only: the generated wrapper also forwards started/canceled, which would make a
         // single key press toggle the pause three times.
         if (context.performed) PauseEvent?.Invoke();
+    }
+
+    public void OnPinTooltip(InputAction.CallbackContext context)
+    {
+        if (context.performed) PinTooltipEvent?.Invoke();
     }
 }

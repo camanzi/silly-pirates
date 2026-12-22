@@ -17,6 +17,9 @@ MonoBehaviour:
   showTrajectory: 0
   trajectoryConfigData: {fileID: 0}
   _icon: {fileID: 0}
+  _displayName: Agility Boost
+  _description: While awake, raises the ship's [agility] by {flatAgility}, then by
+    {percentAgility}%.
   _cameraCue: 3
   _cameraCueProfile: {fileID: 0}
   _sfxChannel: {fileID: 11400000, guid: b24a8181c961291499aa268fceeb8766, type: 2}

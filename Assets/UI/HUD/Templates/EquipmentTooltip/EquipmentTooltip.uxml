@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI/HUD/Shared/STL_Overlay.uss?fileID=7433441132597879392&amp;guid=fd57d09f3b11bac48a1efb8ec56b077e&amp;type=3#STL_Overlay"/>
+    <Style src="EquipmentTooltipStyle.uss"/>
+    <ui:VisualElement name="equipment-tooltip" class="equipment-tooltip">
+        <ui:VisualElement name="equipment-tooltip-header" class="equipment-tooltip__header" picking-mode="Ignore">
+            <ui:Label name="equipment-tooltip-title" text="Ability" class="equipment-tooltip__title" picking-mode="Ignore"/>
+            <ui:VisualElement name="equipment-tooltip-icons" class="equipment-tooltip__icons" picking-mode="Ignore">
+                <ui:VisualElement name="equipment-tooltip-targeting-icon" class="equipment-tooltip__icon"/>
+                <ui:VisualElement name="equipment-tooltip-activation-icon" class="equipment-tooltip__icon"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="equipment-tooltip-description" text="" class="equipment-tooltip__description" enable-rich-text="true"/>
+    </ui:VisualElement>
+</ui:UXML>

@@ -13,6 +13,12 @@ public abstract class AbilityBase : ScriptableObject
 
     [Header("UI Rendering")]
     [SerializeField] private Sprite _icon;
+    [Tooltip("The name shown in tooltips (e.g. the equipment ability card).")]
+    [SerializeField] private string _displayName;
+    [Tooltip("Shown in tooltips. {token} inserts a value of this ability (see IDescriptionTokenSource), " +
+             "[keyword_id] or [keyword_id|text] inserts a highlighted keyword that opens its own panel on hover. " +
+             "Write {{ or [[ for a literal brace or bracket.")]
+    [SerializeField, TextArea(2, 6)] private string _description;
 
     [Header("Camera Direction")]
     [SerializeField] private CameraCueType _cameraCue = CameraCueType.FramePair;
@@ -29,6 +35,10 @@ public abstract class AbilityBase : ScriptableObject
     [SerializeField] protected VfxCueEventChannel _vfxChannel;
 
     public Sprite Icon => _icon;
+    /// <summary>The authored display name, or the asset name when none was written.</summary>
+    public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
+    /// <summary>The raw description template: run it through <see cref="DescriptionFormatter"/> before showing it.</summary>
+    public string Description => _description;
     public virtual CameraCueType CameraCue => _cameraCue;
     public virtual CameraCueProfileSO CameraCueProfile => _cameraCueProfile;
     public virtual SoundEventSO CastSfx => _castSfx;

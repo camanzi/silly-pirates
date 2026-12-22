@@ -17,6 +17,9 @@ MonoBehaviour:
   showTrajectory: 0
   trajectoryConfigData: {fileID: 0}
   _icon: {fileID: 0}
+  _displayName: Restoring Aura
+  _description: Revives fallen crew members within {range} cells, restoring {reviveHp}%
+    of their max HP.
   _cameraCue: 0
   _cameraCueProfile: {fileID: 0}
   _sfxChannel: {fileID: 0}

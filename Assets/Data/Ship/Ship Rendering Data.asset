@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d875389877f46b4aabbefca08327b34, type: 3}
   m_Name: Ship Rendering Data
   m_EditorClassIdentifier: SillyPirates.Runtime::TurnRenderingAgentDataSO
-  _turnAgentIcon: {fileID: 0}
+  _turnAgentIcon: {fileID: 21300000, guid: 384ebef2b92213047a7ac007af82677c, type: 3}

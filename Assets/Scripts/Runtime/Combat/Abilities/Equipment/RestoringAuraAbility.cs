@@ -1,15 +1,30 @@
+using System.Text;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
 [CreateAssetMenu(fileName = "Restoring Aura Ability", menuName = "Abilities/Equipment/Restoring Aura Ability")]
-public class RestoringAuraAbility : AbilityBase, IDefensiveAbility
+public class RestoringAuraAbility : AbilityBase, IDefensiveAbility, IDescriptionTokenSource
 {
     [Header("Restoring Aura Configs")]
     [SerializeField] private int _range = 10;
     // No cooldown here: it belongs to the equipment's level (IEquipmentCooldownSource.CooldownTurns).
     [Tooltip("Percentage of the target's max HP restored by the revive")]
     [SerializeField] [Range(0f, 100f)] private float _reviveHpPercentage = 50f;
+
+    private static readonly string[] _tokenNames = { "range", "reviveHp" };
+    public IReadOnlyList<string> TokenNames => _tokenNames;
+
+    // reviveHp is a percentage of the target's max HP, without the % sign.
+    public bool TryAppendToken(string token, IInteractableElement caster, StringBuilder output)
+    {
+        switch (token)
+        {
+            case "range": output.Append(_range); return true;
+            case "reviveHp": output.Append(_reviveHpPercentage); return true;
+            default: return false;
+        }
+    }
 
     private class RestoringAuraCache
     {

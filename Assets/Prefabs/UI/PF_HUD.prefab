@@ -33,6 +33,7 @@ GameObject:
   - component: {fileID: 2519003588646120238}
   - component: {fileID: 9123456789012345678}
   - component: {fileID: 9123456789012345679}
+  - component: {fileID: 3924190684100510609}
   m_Layer: 5
   m_Name: PF_HUD
   m_TagString: Untagged
@@ -687,3 +688,32 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &3924190684100510609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1871551424322025804}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 981e546225df7774ebfc5e41de90915c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SillyPirates.Runtime::EquipmentTooltipController
+  _hudDocument: {fileID: 2617577189569630218}
+  _keywordPanelTemplate: {fileID: 9197481963319205126, guid: c89fc1cd61ce82148a669f93bdbf62bf, type: 3}
+  _keywords: {fileID: 11400000, guid: a02e92aa552b42d48bf79a3c84e8f781, type: 2}
+  _manualKeyword: {fileID: 11400000, guid: 58ed6251db2fc2643acc39deb2a49196, type: 2}
+  _broadsideKeyword: {fileID: 11400000, guid: 4427b14cb3e6786468958cf96f520fa6, type: 2}
+  _enemiesKeyword: {fileID: 11400000, guid: 3a129768ddc45e34584fb8ab7e266e2d, type: 2}
+  _satellitesKeyword: {fileID: 11400000, guid: cccfa6138a761824fae50a1dad248b33, type: 2}
+  _shipKeyword: {fileID: 11400000, guid: c69ec6d7bc519294ba441b0eec221ce5, type: 2}
+  _hoverChannel: {fileID: 11400000, guid: cde277e7880155241b6f11fb52d26ed2, type: 2}
+  _showUIChannel: {fileID: 11400000, guid: dd8d84cf213af304b84cc6768bfc7af3, type: 2}
+  _turnState: {fileID: 11400000, guid: ed1afc2e6b73d3544ba1ce69e4ee4e98, type: 2}
+  _inputReader: {fileID: 11400000, guid: 7e56d5efef3525e478b22e3e6ac7bb2d, type: 2}
+  _pauseState: {fileID: 11400000, guid: 2b8f41c76d0e4a24b93c57e1f8a6d420, type: 2}
+  _maxKeywordDepth: 3
+  _closeGraceMs: 0
+  _fadeDuration: 0.12
+  _panelGap: 6

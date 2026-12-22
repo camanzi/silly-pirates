@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 104fa31a1f09df7428fcf80ec55991b4, type: 3}
+  m_Name: TooltipKeywordRegistry
+  m_EditorClassIdentifier: SillyPirates.Runtime::TooltipKeywordRegistrySO
+  _keywords:
+  - {fileID: 11400000, guid: 58ed6251db2fc2643acc39deb2a49196, type: 2}
+  - {fileID: 11400000, guid: 4427b14cb3e6786468958cf96f520fa6, type: 2}
+  - {fileID: 11400000, guid: 43ee7a3fca5fcd042be367a6cad598e7, type: 2}
+  - {fileID: 11400000, guid: 3a129768ddc45e34584fb8ab7e266e2d, type: 2}
+  - {fileID: 11400000, guid: cccfa6138a761824fae50a1dad248b33, type: 2}
+  - {fileID: 11400000, guid: c69ec6d7bc519294ba441b0eec221ce5, type: 2}
+  - {fileID: 11400000, guid: 0539998d5a3190a45b1f60da75e54e34, type: 2}
+  - {fileID: 11400000, guid: c2582a8eae9573241bd11bc993dc8d52, type: 2}
+  - {fileID: 11400000, guid: da5d183d2569767448412a55f3bcb996, type: 2}
+  - {fileID: 11400000, guid: 4f494d33f85c8844c872c24c4fd5f712, type: 2}
+  - {fileID: 11400000, guid: 6f5bea44ef60ade408a26747dfda2e0d, type: 2}
+  - {fileID: 11400000, guid: 94a877f66a3950945aa5e192dc1de0bf, type: 2}
